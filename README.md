@@ -1,0 +1,162 @@
+# Levalerie — Sistema ERP
+
+Plataforma de gestión integral para la panadería Levalerie: catálogo de
+productos e insumos, categorías, punto de venta y (en fases siguientes)
+proveedores, recetas, compras e historial de ventas.
+
+Basado en `docs/Levalerie_Requerimientos_ERP.pdf`.
+
+## Stack
+
+| Capa      | Tecnología                                                       |
+| --------- | ----------------------------------------------------------------- |
+| Frontend  | Angular 21 (standalone components, signals), SCSS                |
+| Backend   | Fastify 5 + TypeScript, Prisma ORM 6.12                          |
+| Base de datos | PostgreSQL 16 (Docker)                                        |
+| Auth      | JWT (access + refresh), bcrypt, RBAC                              |
+
+## Alcance actual (MVP)
+
+Implementado de punta a punta (backend + frontend + seguridad):
+
+- **Login** — email/password, JWT, bloqueo por intentos fallidos, recuperación de contraseña.
+- **Categorías** — CRUD (solo ADMIN).
+- **Insumos** — CRUD con stock, costo y proveedor asociado (ADMIN/INVENTARIO).
+- **Productos** — CRUD con imagen, categoría y stock (solo ADMIN).
+- **Punto de Venta** — carrito, cobro, ticket (ADMIN/CAJERO). El precio y el
+  stock siempre se recalculan en el servidor, nunca se confía en lo enviado
+  por el cliente.
+
+Pendiente para fases siguientes: Proveedores (CRUD completo — hoy solo hay
+listado), Recetas, Compras, Historial de Ventas (el registro de ventas ya
+existe en base de datos, falta la vista de consulta/filtrado).
+
+## Requisitos
+
+- Node.js 22+ y npm 10+
+- Docker Desktop (para PostgreSQL)
+
+## Instalación y ejecución
+
+### 1. Base de datos
+
+```bash
+docker compose up -d
+```
+
+Levanta Postgres en el puerto **5433** (no 5432 — ver nota abajo).
+
+> **Nota:** este proyecto mapea Postgres a `5433:5432` en `docker-compose.yml`
+> porque en el entorno de desarrollo original el puerto 5432 tenía un estado
+> de NAT corrupto en Docker Desktop para Windows (conexiones desde el host
+> fallaban con error de autenticación aunque las credenciales eran
+> correctas — confirmado probando la misma conexión exitosamente *dentro*
+> del contenedor). Si tu entorno no tiene ese problema, puedes cambiar el
+> mapeo a `5432:5432` y ajustar `DATABASE_URL` en `backend/.env`.
+
+### 2. Backend
+
+```bash
+cd backend
+cp .env.example .env
+# Genera tus propios secretos JWT (no uses el ejemplo en producción):
+node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+# Pega el resultado en JWT_ACCESS_SECRET y JWT_REFRESH_SECRET de .env (valores distintos para cada uno)
+
+npm install
+npm run prisma:migrate   # crea las tablas
+npm run prisma:seed      # usuarios y datos de prueba
+npm run dev               # http://localhost:3000
+```
+
+> En Windows, `tsx watch` puede no cerrar limpiamente el proceso anterior al
+> recargar por cambios de archivo, dejando dos procesos compitiendo por el
+> puerto. Si el servidor deja de reflejar tus cambios, verifica con
+> `netstat -ano | findstr :3000` y mata el proceso viejo, o corre
+> `npx tsx src/server.ts` (sin watch) y reinicia manualmente.
+
+Usuarios de prueba (creados por el seed):
+
+| Rol        | Email                      | Password         |
+| ---------- | --------------------------- | ---------------- |
+| ADMIN      | admin@levalerie.test        | Admin123!         |
+| INVENTARIO | inventario@levalerie.test   | Inventario123!    |
+| CAJERO     | cajero@levalerie.test       | Cajero123!        |
+
+### 3. Frontend
+
+```bash
+cd frontend
+npm install
+npm start   # http://localhost:4200
+```
+
+## Configuración y variables de entorno
+
+Ver `backend/.env.example` — documenta cada variable. Ninguna contiene un
+secreto real; los valores de ejemplo deben reemplazarse localmente y nunca
+subirse a control de versiones (`.env` está en `.gitignore`).
+
+Variables clave:
+
+- `DATABASE_URL` — cadena de conexión a Postgres.
+- `JWT_ACCESS_SECRET` / `JWT_REFRESH_SECRET` — secretos independientes para
+  cada tipo de token (así una fuga de uno no compromete el otro).
+- `CORS_ORIGIN` — origen exacto permitido (sin wildcard).
+- `LOGIN_MAX_ATTEMPTS` / `LOGIN_LOCKOUT_MINUTES` — política de bloqueo.
+
+## Seguridad implementada (ver sección 11 del documento de requerimientos)
+
+- JWT con expiración corta (15 min) + refresh token en cookie `httpOnly`,
+  `SameSite=Strict`, con rotación y revocación en logout.
+- Contraseñas con bcrypt (salt rounds 12).
+- Bloqueo temporal de cuenta tras 5 intentos fallidos.
+- Rate limiting global (`@fastify/rate-limit`) y estricto en endpoints de
+  autenticación (5 req/min).
+- RBAC validado en el backend en cada endpoint (`admin`, `inventario`,
+  `cajero`) — los guards de Angular son solo una capa de UX.
+- Validación de entrada vía JSON Schema en todas las rutas.
+- Cabeceras de seguridad HTTP (`@fastify/helmet`), CORS restringido a un
+  origen explícito.
+- Validación de tipo/tamaño (máx. 5MB) en carga de imágenes de producto.
+- Precio y stock de ventas recalculados siempre en el servidor.
+- Logs sin datos sensibles (contraseñas/tokens redactados), manejo
+  centralizado de errores sin exponer stack traces en producción.
+- Auditoría de eventos críticos (login, cambios de contraseña, CRUD,
+  ventas) en la tabla `AuditLog`.
+
+Dependencias: `npm audit` reporta 0 vulnerabilidades en el backend salvo un
+hallazgo alto en `deepmerge-ts`, transitivo del **CLI de Prisma** (paquete de
+desarrollo, no se empaqueta en producción); el fix disponible obliga a
+downgradear Prisma a una versión con un cambio de configuración incompatible
+con este proyecto, por lo que se documenta como riesgo aceptado.
+
+## Estructura del repositorio
+
+```
+Remedial/
+├── docker-compose.yml       # Postgres para desarrollo
+├── docs/                    # PDFs de referencia (requerimientos, guía SEGG)
+├── backend/                 # API Fastify + Prisma
+│   ├── prisma/               # schema.prisma, migraciones, seed
+│   └── src/
+│       ├── modules/           # auth, categories, insumos, products, sales, uploads
+│       ├── plugins/           # security (helmet/cors/rate-limit), auth (jwt/rbac)
+│       └── schemas/           # fragmentos de JSON Schema reutilizables
+└── frontend/                 # Angular 21
+    └── src/app/
+        ├── core/               # guards, interceptor, services, models
+        ├── features/           # auth, categorias, insumos, productos, punto-venta
+        └── shared/             # shell (layout), toast
+```
+
+## Limitaciones y pendientes
+
+- Proveedores, Recetas, Compras e Historial de Ventas: pendientes (backend
+  de Ventas ya persiste los datos necesarios para Historial).
+- El envío real de correos de recuperación de contraseña no está
+  implementado; en desarrollo, el token se devuelve en la respuesta del
+  endpoint para poder probar el flujo sin proveedor de email configurado
+  (nunca ocurre así en producción — ver `auth.routes.ts`).
+- No hay pruebas automatizadas (unitarias/e2e) todavía.
+- HTTPS/TLS no está configurado (asumido detrás de un proxy en producción).

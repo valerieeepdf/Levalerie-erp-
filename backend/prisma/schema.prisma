@@ -1,0 +1,159 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  INVENTARIO
+  CAJERO
+}
+
+model User {
+  id                   String    @id @default(uuid())
+  email                String    @unique
+  passwordHash         String
+  name                 String
+  role                 Role      @default(CAJERO)
+  active               Boolean   @default(true)
+  failedLoginAttempts  Int       @default(0)
+  lockedUntil          DateTime?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  refreshTokens        RefreshToken[]
+  auditLogs            AuditLog[]
+  sales                Sale[]
+}
+
+// Refresh tokens se guardan hasheados; permiten invalidar sesiones (logout) sin
+// esperar a que expire el JWT (SEC1, SEC4).
+model RefreshToken {
+  id         String    @id @default(uuid())
+  tokenHash  String    @unique
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([userId])
+}
+
+model PasswordResetToken {
+  id         String    @id @default(uuid())
+  tokenHash  String    @unique
+  userId     String
+  expiresAt  DateTime
+  usedAt     DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([userId])
+}
+
+model Category {
+  id          String    @id @default(uuid())
+  name        String    @unique
+  description String
+  active      Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  products    Product[]
+}
+
+// Modelo mínimo requerido para asociar insumos; el CRUD completo de
+// Proveedores se implementa en una fase posterior del proyecto.
+model Supplier {
+  id        String    @id @default(uuid())
+  name      String
+  contact   String
+  email     String
+  phone     String
+  active    Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  insumos   Insumo[]
+}
+
+enum StockUnit {
+  KG
+  G
+  L
+  ML
+  PIEZA
+}
+
+model Insumo {
+  id           String     @id @default(uuid())
+  name         String     @unique
+  unit         StockUnit
+  minStock     Decimal    @db.Decimal(12, 3)
+  currentStock Decimal    @db.Decimal(12, 3) @default(0)
+  baseCost     Decimal    @db.Decimal(12, 2)
+  active       Boolean    @default(true)
+  supplierId   String
+  supplier     Supplier   @relation(fields: [supplierId], references: [id])
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+}
+
+model Product {
+  id          String    @id @default(uuid())
+  name        String    @unique
+  description String
+  type        String
+  imageUrl    String?
+  price       Decimal   @db.Decimal(12, 2)
+  stock       Decimal   @db.Decimal(12, 3) @default(0)
+  unit        StockUnit @default(PIEZA)
+  active      Boolean   @default(true)
+  categoryId  String
+  category    Category  @relation(fields: [categoryId], references: [id])
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  saleItems   SaleItem[]
+}
+
+model Sale {
+  id          String     @id @default(uuid())
+  ticketNo    Int        @default(autoincrement())
+  total       Decimal    @db.Decimal(12, 2)
+  cashierId   String
+  cashier     User       @relation(fields: [cashierId], references: [id])
+  createdAt   DateTime   @default(now())
+
+  items       SaleItem[]
+}
+
+model SaleItem {
+  id        String   @id @default(uuid())
+  saleId    String
+  sale      Sale     @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product  @relation(fields: [productId], references: [id])
+  quantity  Decimal  @db.Decimal(12, 3)
+  unitPrice Decimal  @db.Decimal(12, 2)
+}
+
+// Auditoría de eventos críticos (SEC21): login fallido, cambios de password,
+// creación/edición/desactivación de entidades, ventas, compras.
+model AuditLog {
+  id         String   @id @default(uuid())
+  action     String
+  entityType String
+  entityId   String?
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id])
+  metadata   Json?
+  createdAt  DateTime @default(now())
+
+  @@index([userId])
+  @@index([entityType, entityId])
+}

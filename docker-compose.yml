@@ -1,0 +1,21 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: levalerie-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: levalerie
+      POSTGRES_PASSWORD: levalerie_dev_only
+      POSTGRES_DB: levalerie
+    ports:
+      - "5433:5432"
+    volumes:
+      - levalerie_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U levalerie -d levalerie"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  levalerie_pgdata:

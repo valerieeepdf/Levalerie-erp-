@@ -1,0 +1,48 @@
+import { Routes } from "@angular/router";
+import { authGuard } from "./core/guards/auth.guard";
+import { roleGuard } from "./core/guards/role.guard";
+
+export const routes: Routes = [
+  {
+    path: "login",
+    loadComponent: () => import("./features/auth/login/login.component").then((m) => m.LoginComponent),
+  },
+  {
+    path: "recuperar-password",
+    loadComponent: () =>
+      import("./features/auth/recover-password/recover-password.component").then(
+        (m) => m.RecoverPasswordComponent,
+      ),
+  },
+  {
+    path: "",
+    loadComponent: () => import("./shared/shell/shell.component").then((m) => m.ShellComponent),
+    canActivate: [authGuard],
+    children: [
+      { path: "", redirectTo: "categorias", pathMatch: "full" },
+      {
+        path: "categorias",
+        loadComponent: () =>
+          import("./features/categorias/categorias.component").then((m) => m.CategoriasComponent),
+      },
+      {
+        path: "insumos",
+        canActivate: [roleGuard(["ADMIN", "INVENTARIO"])],
+        loadComponent: () => import("./features/insumos/insumos.component").then((m) => m.InsumosComponent),
+      },
+      {
+        path: "productos",
+        canActivate: [roleGuard(["ADMIN"])],
+        loadComponent: () =>
+          import("./features/productos/productos.component").then((m) => m.ProductosComponent),
+      },
+      {
+        path: "punto-venta",
+        canActivate: [roleGuard(["ADMIN", "CAJERO"])],
+        loadComponent: () =>
+          import("./features/punto-venta/punto-venta.component").then((m) => m.PuntoVentaComponent),
+      },
+    ],
+  },
+  { path: "**", redirectTo: "" },
+];
