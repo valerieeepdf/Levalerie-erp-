@@ -29,3 +29,6 @@ prisma/*.db
 
 # Coverage / reports
 coverage/
+
+# Contenido subido en runtime (no es código ni evidencia curada)
+proyecto/backend/uploads/

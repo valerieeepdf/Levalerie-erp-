@@ -1,0 +1,10 @@
+=== H-01 P1: subida normal de PNG válido ===
+{"imageUrl":"/uploads/products/61039468-700f-42ae-95f3-575f0da9d0b3.png"}
+
+=== H-01 P2: entrada inválida (HTML disfrazado de PNG, mismo ataque que H-01-antes.txt) ===
+HTTP 400
+{"statusCode":400,"code":"REQUEST_ERROR","message":"El archivo no es una imagen válida (PNG, JPG o WEBP). El contenido no coincide con ningún formato soportado."}
+
+=== H-01 P3: regresión — JPEG y WEBP reales también deben seguir funcionando ===
+JPEG: {"imageUrl":"/uploads/products/5f29b29a-3f9c-4534-b245-255e7d11a8df.jpg"}
+WEBP: {"imageUrl":"/uploads/products/c05de0b4-0fa0-4c8e-ad2f-42dc0f191184.webp"}

@@ -1,0 +1,55 @@
+=== ANTES DEL FIX: subir un HTML disfrazado de PNG ===
+HTTP/1.1 201 Created
+Content-Security-Policy: default-src 'self';base-uri 'self';font-src 'self' https: data:;form-action 'self';frame-ancestors 'self';img-src 'self' data:;object-src 'none';script-src 'self';script-src-attr 'none';style-src 'self'
+Cross-Origin-Opener-Policy: same-origin
+Cross-Origin-Resource-Policy: same-origin
+Origin-Agent-Cluster: ?1
+Referrer-Policy: no-referrer
+X-Content-Type-Options: nosniff
+X-DNS-Prefetch-Control: off
+X-Download-Options: noopen
+X-Frame-Options: SAMEORIGIN
+X-Permitted-Cross-Domain-Policies: none
+X-XSS-Protection: 0
+access-control-allow-origin: http://localhost:4200
+access-control-allow-credentials: true
+x-ratelimit-limit: 100
+x-ratelimit-remaining: 99
+x-ratelimit-reset: 60
+content-type: application/json; charset=utf-8
+content-length: 73
+Date: Wed, 19 Aug 2026 01:17:54 GMT
+Connection: keep-alive
+Keep-Alive: timeout=72
+
+{"imageUrl":"/uploads/products/dcc31390-639a-49bf-af1c-761db677c0da.png"}HTTP/1.1 200 OK
+Content-Security-Policy: default-src 'self';base-uri 'self';font-src 'self' https: data:;form-action 'self';frame-ancestors 'self';img-src 'self' data:;object-src 'none';script-src 'self';script-src-attr 'none';style-src 'self'
+Cross-Origin-Opener-Policy: same-origin
+Cross-Origin-Resource-Policy: same-origin
+Origin-Agent-Cluster: ?1
+Referrer-Policy: no-referrer
+X-Content-Type-Options: nosniff
+X-DNS-Prefetch-Control: off
+X-Download-Options: noopen
+X-Frame-Options: SAMEORIGIN
+X-Permitted-Cross-Domain-Policies: none
+X-XSS-Protection: 0
+access-control-allow-origin: http://localhost:4200
+access-control-allow-credentials: true
+x-ratelimit-limit: 100
+x-ratelimit-remaining: 98
+x-ratelimit-reset: 31
+accept-ranges: bytes
+cache-control: public, max-age=0
+last-modified: Wed, 19 Aug 2026 01:17:54 GMT
+etag: W/"6c-1a01798a5ad"
+content-type: image/png
+content-length: 108
+Date: Wed, 19 Aug 2026 01:18:24 GMT
+Connection: keep-alive
+Keep-Alive: timeout=72
+
+<html><body><script>alert(document.cookie)</script>Contenido malicioso, no es una imagen real</body></html>
+
+=== Contenido servido (primeros 200 bytes) ===
+<html><body><script>alert(document.cookie)</script>Contenido malicioso, no es una imagen real</body></html>

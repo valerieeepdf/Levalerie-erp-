@@ -23,10 +23,10 @@ export async function verifyCredentials(email: string, password: string) {
     throw Errors.accountLocked(minutesLeft);
   }
 
-  const passwordOk = user && user.active ? await bcrypt.compare(password, user.passwordHash) : false;
+  const passwordOk = user?.active ? await bcrypt.compare(password, user.passwordHash) : false;
 
-  if (!user || !user.active || !passwordOk) {
-    if (user && user.active) {
+  if (!user?.active || !passwordOk) {
+    if (user?.active) {
       const attempts = user.failedLoginAttempts + 1;
       const shouldLock = attempts >= env.loginMaxAttempts;
       await prisma.user.update({
@@ -97,7 +97,7 @@ export async function rotateRefreshToken(app: FastifyInstance, presentedToken: s
   }
 
   const user = await prisma.user.findUnique({ where: { id: payload.sub } });
-  if (!user || !user.active) {
+  if (!user?.active) {
     throw Errors.unauthorized();
   }
 
@@ -123,7 +123,7 @@ export async function revokeRefreshToken(presentedToken: string) {
 export async function createPasswordResetToken(email: string) {
   const user = await prisma.user.findUnique({ where: { email } });
   // Siempre se responde igual exista o no el usuario (evita enumeración).
-  if (!user || !user.active) return null;
+  if (!user?.active) return null;
 
   const rawToken = crypto.randomBytes(32).toString("hex");
   await prisma.passwordResetToken.create({

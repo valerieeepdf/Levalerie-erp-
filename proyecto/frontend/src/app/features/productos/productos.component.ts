@@ -1,6 +1,5 @@
 import { Component, inject, signal } from "@angular/core";
-import { ReactiveFormsModule, FormBuilder, Validators } from "@angular/forms";
-import { FormsModule } from "@angular/forms";
+import { ReactiveFormsModule, FormBuilder, FormsModule, Validators } from "@angular/forms";
 import { ProductsService } from "../../core/services/products.service";
 import { CategoriesService } from "../../core/services/categories.service";
 import { ToastService } from "../../core/services/toast.service";

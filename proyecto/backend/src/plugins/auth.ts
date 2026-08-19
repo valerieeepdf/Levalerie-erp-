@@ -48,7 +48,7 @@ async function authPlugin(app: FastifyInstance) {
   // en el guard de Angular (ese es únicamente una capa de UX, SEC11).
   app.decorate("authenticate", async (request: FastifyRequest, _reply: FastifyReply) => {
     const header = request.headers.authorization;
-    if (!header || !header.startsWith("Bearer ")) {
+    if (!header?.startsWith("Bearer ")) {
       throw Errors.unauthorized();
     }
     const token = header.slice("Bearer ".length);

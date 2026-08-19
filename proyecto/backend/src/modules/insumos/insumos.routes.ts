@@ -87,7 +87,7 @@ export async function insumosRoutes(app: FastifyInstance) {
       if (existing) throw app.httpErrors.conflict("Ya existe un insumo con ese nombre.");
 
       const supplier = await prisma.supplier.findUnique({ where: { id: body.supplierId } });
-      if (!supplier || !supplier.active) throw app.httpErrors.badRequest("Proveedor inválido.");
+      if (!supplier?.active) throw app.httpErrors.badRequest("Proveedor inválido.");
 
       const insumo = await prisma.insumo.create({
         data: {

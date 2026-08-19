@@ -3,7 +3,7 @@
 
 // RFC-5322 simplificado; suficiente para validar formato sin depender de
 // ajv-formats.
-export const EMAIL_PATTERN = "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$";
+export const EMAIL_PATTERN = String.raw`^[^\s@]+@[^\s@]+\.[^\s@]+$`;
 
 export const errorResponseSchema = {
   type: "object",
@@ -14,8 +14,7 @@ export const errorResponseSchema = {
   },
 };
 
-export const UUID_PATTERN =
-  "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$";
+export const UUID_PATTERN = String.raw`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`;
 
 export const uuidParam = {
   type: "object",

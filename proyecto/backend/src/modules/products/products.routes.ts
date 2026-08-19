@@ -85,7 +85,7 @@ export async function productsRoutes(app: FastifyInstance) {
       if (existing) throw app.httpErrors.conflict("Ya existe un producto con ese nombre.");
 
       const category = await prisma.category.findUnique({ where: { id: body.categoryId } });
-      if (!category || !category.active) throw app.httpErrors.badRequest("Categoría inválida.");
+      if (!category?.active) throw app.httpErrors.badRequest("Categoría inválida.");
 
       const product = await prisma.product.create({
         data: {

@@ -1,7 +1,6 @@
 import { DecimalPipe } from "@angular/common";
 import { Component, inject, signal } from "@angular/core";
-import { ReactiveFormsModule, FormBuilder, Validators } from "@angular/forms";
-import { FormsModule } from "@angular/forms";
+import { ReactiveFormsModule, FormBuilder, FormsModule, Validators } from "@angular/forms";
 import { InsumosService } from "../../core/services/insumos.service";
 import { SuppliersService } from "../../core/services/suppliers.service";
 import { ToastService } from "../../core/services/toast.service";

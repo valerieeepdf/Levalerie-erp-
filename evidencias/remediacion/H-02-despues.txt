@@ -1,0 +1,82 @@
+=== H-02 DESPUES: /health debe tener Cache-Control: no-store ===
+HTTP/1.1 200 OK
+Content-Security-Policy: default-src 'self';base-uri 'self';font-src 'self' https: data:;form-action 'self';frame-ancestors 'self';img-src 'self' data:;object-src 'none';script-src 'self';script-src-attr 'none';style-src 'self'
+Cross-Origin-Opener-Policy: same-origin
+Cross-Origin-Resource-Policy: same-origin
+Origin-Agent-Cluster: ?1
+Referrer-Policy: no-referrer
+X-Content-Type-Options: nosniff
+X-DNS-Prefetch-Control: off
+X-Download-Options: noopen
+X-Frame-Options: SAMEORIGIN
+X-Permitted-Cross-Domain-Policies: none
+X-XSS-Protection: 0
+access-control-allow-origin: http://localhost:4200
+access-control-allow-credentials: true
+x-ratelimit-limit: 100
+x-ratelimit-remaining: 99
+x-ratelimit-reset: 60
+content-type: application/json; charset=utf-8
+cache-control: no-store, max-age=0
+pragma: no-cache
+content-length: 15
+Date: Wed, 19 Aug 2026 01:29:29 GMT
+Connection: keep-alive
+Keep-Alive: timeout=72
+
+{"status":"ok"}
+=== H-02 DESPUES: /categories (endpoint con datos) también debe tener no-store ===
+HTTP/1.1 200 OK
+Content-Security-Policy: default-src 'self';base-uri 'self';font-src 'self' https: data:;form-action 'self';frame-ancestors 'self';img-src 'self' data:;object-src 'none';script-src 'self';script-src-attr 'none';style-src 'self'
+Cross-Origin-Opener-Policy: same-origin
+Cross-Origin-Resource-Policy: same-origin
+Origin-Agent-Cluster: ?1
+Referrer-Policy: no-referrer
+X-Content-Type-Options: nosniff
+X-DNS-Prefetch-Control: off
+X-Download-Options: noopen
+X-Frame-Options: SAMEORIGIN
+X-Permitted-Cross-Domain-Policies: none
+X-XSS-Protection: 0
+access-control-allow-origin: http://localhost:4200
+access-control-allow-credentials: true
+x-ratelimit-limit: 100
+x-ratelimit-remaining: 98
+x-ratelimit-reset: 60
+content-type: application/json; charset=utf-8
+cache-control: no-store, max-age=0
+pragma: no-cache
+content-length: 405
+Date: Wed, 19 Aug 2026 01:29:30 GMT
+Connection: keep-alive
+Keep-Alive: timeout=72
+
+{"categories":[{"id":"4f77b81e-f4b6-41b2-af22-aa17eed39991","name":"Panes","description":"Panes y bollería en general","active":true,"createdAt":"2026-08-18T22:07:18.480Z","updatedAt":"2026-08-18T22:07:18.480Z"},{"id":"d127b4ac-3dea-4898-a754-d80454618f25","name":"Pasteles","description":"Pasteles y postres","active":true,"createdAt":"2026-08-19T00:12:23.904Z","updatedAt":"2026-08-19T00:12:23.904Z"}]}HTTP/1.1 200 OK
+Content-Security-Policy: default-src 'self';base-uri 'self';font-src 'self' https: data:;form-action 'self';frame-ancestors 'self';img-src 'self' data:;object-src 'none';script-src 'self';script-src-attr 'none';style-src 'self'
+Cross-Origin-Opener-Policy: same-origin
+Cross-Origin-Resource-Policy: same-origin
+Origin-Agent-Cluster: ?1
+Referrer-Policy: no-referrer
+X-Content-Type-Options: nosniff
+X-DNS-Prefetch-Control: off
+X-Download-Options: noopen
+X-Frame-Options: SAMEORIGIN
+X-Permitted-Cross-Domain-Policies: none
+X-XSS-Protection: 0
+access-control-allow-origin: http://localhost:4200
+access-control-allow-credentials: true
+x-ratelimit-limit: 100
+x-ratelimit-remaining: 95
+x-ratelimit-reset: 2
+accept-ranges: bytes
+cache-control: public, max-age=0
+last-modified: Wed, 19 Aug 2026 01:29:30 GMT
+etag: W/"46-1a017a342fe"
+content-type: image/png
+content-length: 70
+Date: Wed, 19 Aug 2026 01:30:28 GMT
+Connection: keep-alive
+Keep-Alive: timeout=72
+
+
+=== Confirmar que /uploads/products/* mantiene cache normal (no se aplica no-store) ===

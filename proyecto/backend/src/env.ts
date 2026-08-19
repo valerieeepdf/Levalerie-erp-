@@ -30,11 +30,8 @@ export const env = {
 };
 
 if (env.isProduction) {
-  const insecureDefaults = ["CHANGE_ME_ACCESS_SECRET", "CHANGE_ME_REFRESH_SECRET"];
-  if (
-    insecureDefaults.includes(env.jwtAccessSecret) ||
-    insecureDefaults.includes(env.jwtRefreshSecret)
-  ) {
+  const insecureDefaults = new Set(["CHANGE_ME_ACCESS_SECRET", "CHANGE_ME_REFRESH_SECRET"]);
+  if (insecureDefaults.has(env.jwtAccessSecret) || insecureDefaults.has(env.jwtRefreshSecret)) {
     throw new Error("Debes configurar secretos JWT reales antes de producción.");
   }
 }

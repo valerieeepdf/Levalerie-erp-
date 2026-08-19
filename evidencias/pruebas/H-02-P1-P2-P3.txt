@@ -1,0 +1,22 @@
+=== H-02 P1: funcionamiento normal — /categories debe traer no-store ===
+HTTP/1.1 200 OK
+cache-control: no-store, max-age=0
+pragma: no-cache
+
+=== H-02 P2: caso borde — /uploads/products/* NO debe llevar no-store (excepción correcta) ===
+HTTP/1.1 200 OK
+cache-control: public, max-age=0
+
+=== H-02 P3: regresión — otros endpoints también deben llevar no-store ===
+-- /health --
+HTTP/1.1 200 OK
+cache-control: no-store, max-age=0
+-- /insumos --
+HTTP/1.1 200 OK
+cache-control: no-store, max-age=0
+-- /products --
+HTTP/1.1 200 OK
+cache-control: no-store, max-age=0
+-- /suppliers --
+HTTP/1.1 200 OK
+cache-control: no-store, max-age=0

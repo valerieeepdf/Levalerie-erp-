@@ -72,11 +72,15 @@ Dónde se incorporaría en el flujo de Levalerie:
 ## 4.4 Falso positivo y falso negativo
 
 - **Falso positivo:** la herramienta reporta un hallazgo que **no es
-  realmente explotable** en el contexto real del código. Ejemplo real de
-  este proyecto: Semgrep puede marcar el uso de `Math.random()` (si
-  apareciera) como "uso de generador pseudoaleatorio inseguro para fines
-  criptográficos" incluso en un lugar donde solo se usa para un ID de UI sin
-  relevancia de seguridad — la regla no conoce el contexto de uso.
+  realmente lo que dice ser**. Ejemplo real observado en este proyecto:
+  SonarQube marcó `src/env.ts:4` con la regla `S1135` ("Complete the task
+  associated to this TODO comment"), pero esa línea no tiene ningún TODO
+  pendiente — es un comentario en español que contiene la palabra "**todo**"
+  (de "...todo viene de configuración explícita"), y la regla hace un match
+  de texto sobre esa subcadena sin entender que no es un marcador de tarea
+  pendiente en inglés. Es un falso positivo genuino, no hipotético: la
+  regla es válida en general, pero el contexto (comentarios en español) la
+  vuelve inaplicable aquí.
 - **Falso negativo:** la herramienta **no reporta** algo que sí es una
   vulnerabilidad real. Ejemplo real de este proyecto: el endpoint de subida
   de imágenes (`POST /uploads/product-image`) valida el `mimetype` que

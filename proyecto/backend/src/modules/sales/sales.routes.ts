@@ -45,7 +45,7 @@ export async function salesRoutes(app: FastifyInstance) {
 
         for (const item of items) {
           const product = await tx.product.findUnique({ where: { id: item.productId } });
-          if (!product || !product.active) {
+          if (!product?.active) {
             throw app.httpErrors.badRequest(`Producto no disponible: ${item.productId}`);
           }
           if (Number(product.stock) < item.quantity) {

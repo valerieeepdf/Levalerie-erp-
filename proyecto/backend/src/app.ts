@@ -76,6 +76,21 @@ export async function buildApp() {
   await registerSecurityPlugins(app);
   await app.register(authPlugin);
 
+  // Remediación H-02 (evidencias/remediacion/H-02, hallazgo DAST ZAP
+  // "Storable and Cacheable Content", CWE-524): esta es una API con datos
+  // dinámicos y específicos por usuario autenticado (tokens, ventas,
+  // stock). Ninguna respuesta debe quedar en una caché compartida, donde
+  // podría entregarse a un usuario distinto del que la generó. Se excluyen
+  // las imágenes públicas de producto (`/uploads/products/*`), que no son
+  // sensibles y sí se benefician de caching normal de archivos estáticos.
+  app.addHook("onSend", async (request, reply, payload) => {
+    if (!request.url.startsWith("/uploads/products/")) {
+      reply.header("Cache-Control", "no-store, max-age=0");
+      reply.header("Pragma", "no-cache");
+    }
+    return payload;
+  });
+
   await ensureUploadsDir();
 
   // Sirve /uploads/products/* de forma read-only, sin listado de directorio
