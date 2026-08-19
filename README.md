@@ -1,23 +1,31 @@
-# Levalerie — Sistema ERP
+# Levalerie — ERP + Evaluación 2 Remedial de Seguridad
 
-Plataforma de gestión integral para la panadería Levalerie: catálogo de
-productos e insumos, categorías, punto de venta y (en fases siguientes)
-proveedores, recetas, compras e historial de ventas.
+Rama `evaluacion-2-remedial` — Auditoría de seguridad sobre el proyecto real
+Levalerie (ERP de panadería), conforme a `docs/SEGG_Evaluacion_2_Remedial.pdf`.
+
+## Nombre y objetivo del proyecto
+
+**Levalerie ERP**: plataforma de gestión integral para una panadería
+(catálogo de productos e insumos, categorías, punto de venta). Objetivo de
+esta rama: demostrar el ciclo completo de auditoría de seguridad —
+comprender → modelar → analizar → identificar → corregir → probar →
+documentar → explicar — sobre este proyecto real.
 
 Basado en `docs/Levalerie_Requerimientos_ERP.pdf`.
 
-## Stack
+## Tecnologías y versiones relevantes
 
-| Capa      | Tecnología                                                       |
-| --------- | ----------------------------------------------------------------- |
-| Frontend  | Angular 21 (standalone components, signals), SCSS                |
-| Backend   | Fastify 5 + TypeScript, Prisma ORM 6.12                          |
-| Base de datos | PostgreSQL 16 (Docker)                                        |
-| Auth      | JWT (access + refresh), bcrypt, RBAC                              |
+| Capa          | Tecnología                                          |
+| ------------- | ---------------------------------------------------- |
+| Frontend      | Angular 21 (standalone components, signals), SCSS    |
+| Backend       | Fastify 5 + TypeScript, Prisma ORM 6.12               |
+| Base de datos | PostgreSQL 16 (Docker)                                |
+| Auth          | JWT (access + refresh), bcrypt, RBAC                  |
+| SAST          | Semgrep, SonarQube (ver `evidencias/sast/`)           |
+| DAST          | OWASP ZAP baseline (ver `evidencias/dast/`)           |
+| SCA           | npm audit (ver `evidencias/sca/`)                     |
 
-## Alcance actual (MVP)
-
-Implementado de punta a punta (backend + frontend + seguridad):
+## Alcance funcional actual (MVP)
 
 - **Login** — email/password, JWT, bloqueo por intentos fallidos, recuperación de contraseña.
 - **Categorías** — CRUD (solo ADMIN).
@@ -28,8 +36,7 @@ Implementado de punta a punta (backend + frontend + seguridad):
   por el cliente.
 
 Pendiente para fases siguientes: Proveedores (CRUD completo — hoy solo hay
-listado), Recetas, Compras, Historial de Ventas (el registro de ventas ya
-existe en base de datos, falta la vista de consulta/filtrado).
+listado), Recetas, Compras, Historial de Ventas.
 
 ## Requisitos
 
@@ -41,6 +48,7 @@ existe en base de datos, falta la vista de consulta/filtrado).
 ### 1. Base de datos
 
 ```bash
+cd proyecto
 docker compose up -d
 ```
 
@@ -52,12 +60,12 @@ Levanta Postgres en el puerto **5433** (no 5432 — ver nota abajo).
 > fallaban con error de autenticación aunque las credenciales eran
 > correctas — confirmado probando la misma conexión exitosamente *dentro*
 > del contenedor). Si tu entorno no tiene ese problema, puedes cambiar el
-> mapeo a `5432:5432` y ajustar `DATABASE_URL` en `backend/.env`.
+> mapeo a `5432:5432` y ajustar `DATABASE_URL` en `proyecto/backend/.env`.
 
 ### 2. Backend
 
 ```bash
-cd backend
+cd proyecto/backend
 cp .env.example .env
 # Genera tus propios secretos JWT (no uses el ejemplo en producción):
 node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
@@ -86,16 +94,23 @@ Usuarios de prueba (creados por el seed):
 ### 3. Frontend
 
 ```bash
-cd frontend
+cd proyecto/frontend
 npm install
 npm start   # http://localhost:4200
 ```
 
+### Pruebas de remediación (R5)
+
+Ver `evidencias/pruebas/` — cada prueba (P1 normal, P2 entrada inválida, P3
+regresión, más la prueba de reversión) documenta objetivo, pasos, resultado
+esperado/obtenido y evidencia.
+
 ## Configuración y variables de entorno
 
-Ver `backend/.env.example` — documenta cada variable. Ninguna contiene un
-secreto real; los valores de ejemplo deben reemplazarse localmente y nunca
-subirse a control de versiones (`.env` está en `.gitignore`).
+Ver `proyecto/backend/.env.example` — documenta cada variable. Ninguna
+contiene un secreto real; los valores de ejemplo deben reemplazarse
+localmente y nunca subirse a control de versiones (`.env` está en
+`.gitignore`).
 
 Variables clave:
 
@@ -131,23 +146,59 @@ desarrollo, no se empaqueta en producción); el fix disponible obliga a
 downgradear Prisma a una versión con un cambio de configuración incompatible
 con este proyecto, por lo que se documenta como riesgo aceptado.
 
-## Estructura del repositorio
+## Ubicación de evidencias
+
+| Área       | Carpeta                  |
+| ---------- | ------------------------- |
+| STRIDE     | `evidencias/stride/`      |
+| SAST       | `evidencias/sast/`        |
+| DAST       | `evidencias/dast/`        |
+| SCA        | `evidencias/sca/`         |
+| Hardening  | `evidencias/hardening/`   |
+| Remediación | `evidencias/remediacion/`|
+| Pruebas    | `evidencias/pruebas/`     |
+| Reporte E2 integrado | `reporte/E2_Remedial_Seguridad.pdf` |
+
+## Dos vulnerabilidades corregidas
+
+_Se completa en R5 — ver `evidencias/remediacion/` y `reporte/E2_Remedial_Seguridad.pdf` para el detalle de causa raíz, CVSS, evidencia antes/después y pruebas._
+
+1. Pendiente.
+2. Pendiente.
+
+## Commits de remediación
+
+_Se completa en R5._
+
+## Estructura del repositorio (rama evaluacion-2-remedial)
 
 ```
-Remedial/
-├── docker-compose.yml       # Postgres para desarrollo
-├── docs/                    # PDFs de referencia (requerimientos, guía SEGG)
-├── backend/                 # API Fastify + Prisma
-│   ├── prisma/               # schema.prisma, migraciones, seed
-│   └── src/
-│       ├── modules/           # auth, categories, insumos, products, sales, uploads
-│       ├── plugins/           # security (helmet/cors/rate-limit), auth (jwt/rbac)
-│       └── schemas/           # fragmentos de JSON Schema reutilizables
-└── frontend/                 # Angular 21
-    └── src/app/
-        ├── core/               # guards, interceptor, services, models
-        ├── features/           # auth, categorias, insumos, productos, punto-venta
-        └── shared/             # shell (layout), toast
+evaluacion-2-remedial/
+├── README.md
+├── docs/                     # PDFs de referencia (requerimientos, guía SEGG)
+├── reporte/
+│   └── E2_Remedial_Seguridad.pdf
+├── evidencias/
+│   ├── stride/
+│   ├── sast/
+│   ├── dast/
+│   ├── sca/
+│   ├── hardening/
+│   ├── remediacion/
+│   └── pruebas/
+└── proyecto/
+    ├── docker-compose.yml
+    ├── backend/               # API Fastify + Prisma
+    │   ├── prisma/              # schema.prisma, migraciones, seed
+    │   └── src/
+    │       ├── modules/          # auth, categories, insumos, products, sales, uploads
+    │       ├── plugins/          # security (helmet/cors/rate-limit), auth (jwt/rbac)
+    │       └── schemas/          # fragmentos de JSON Schema reutilizables
+    └── frontend/              # Angular 21
+        └── src/app/
+            ├── core/             # guards, interceptor, services, models
+            ├── features/         # auth, categorias, insumos, productos, punto-venta
+            └── shared/           # shell (layout), toast
 ```
 
 ## Limitaciones y pendientes
@@ -158,5 +209,6 @@ Remedial/
   implementado; en desarrollo, el token se devuelve en la respuesta del
   endpoint para poder probar el flujo sin proveedor de email configurado
   (nunca ocurre así en producción — ver `auth.routes.ts`).
-- No hay pruebas automatizadas (unitarias/e2e) todavía.
+- No hay pruebas automatizadas (unitarias/e2e) más allá de las pruebas
+  manuales de remediación en `evidencias/pruebas/`.
 - HTTPS/TLS no está configurado (asumido detrás de un proxy en producción).
