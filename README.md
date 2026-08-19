@@ -161,14 +161,23 @@ con este proyecto, por lo que se documenta como riesgo aceptado.
 
 ## Dos vulnerabilidades corregidas
 
-_Se completa en R5 — ver `evidencias/remediacion/` y `reporte/E2_Remedial_Seguridad.pdf` para el detalle de causa raíz, CVSS, evidencia antes/después y pruebas._
+Detalle completo (causa raíz, CVSS, cadena de ataque, evidencia
+antes/después y pruebas) en `evidencias/remediacion/R5_remediacion.md`.
 
-1. Pendiente.
-2. Pendiente.
+1. **H-01 — Validación de archivo basada en el `mimetype` declarado por el
+   cliente** (`uploads.routes.ts`, CWE-434, CVSS 3.1 = 3.8 Low). Se
+   demostró subiendo un HTML con `<script>` disfrazado de `image/png`.
+   Corregido detectando el tipo real por firma binaria (magic bytes),
+   ignorando el header declarado por el cliente.
+2. **H-02 — Ausencia de `Cache-Control` en las respuestas de la API**
+   (CWE-524, CVSS 3.1 = 3.7 Low, hallazgo DAST de OWASP ZAP). Corregido
+   con un hook global que agrega `Cache-Control: no-store` a toda
+   respuesta salvo las imágenes públicas de producto.
 
 ## Commits de remediación
 
-_Se completa en R5._
+Ver `evidencias/remediacion/commits.txt` para el hash y mensaje completo.
+Commit: `f66eeed79f4b99c9609502ec065bdf85c46d22ce`.
 
 ## Estructura del repositorio (rama evaluacion-2-remedial)
 

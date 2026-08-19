@@ -1,0 +1,34 @@
+Commits de remediación (R5)
+============================
+
+Commit único (H-01 + H-02, ambos hallazgos corregidos juntos por ser
+cambios pequeños e independientes, revisados y probados por separado):
+
+f66eeed79f4b99c9609502ec065bdf85c46d22ce
+Jonathan Isaías Aguilar Cortes <2023371012@uteq.edu.mx>
+Tue Aug 18 19:45:01 2026 -0600
+
+R5: corregir H-01 (upload sin validar contenido real) y H-02 (sin Cache-Control)
+
+H-01 (CWE-434, CVSS 3.1: AV:N/AC:L/PR:H/UI:N/S:U/C:L/I:L/A:N = 3.8 Low):
+- uploads.routes.ts validaba el tipo de archivo usando el mimetype
+  declarado por el cliente, no el contenido real. Se demostro subiendo un
+  HTML con <script> disfrazado de image/png (evidencias/remediacion/H-01-antes.txt).
+- Fix: nuevo utils/file-signature.ts detecta el tipo real via magic bytes
+  (PNG/JPEG/WEBP); uploads.routes.ts ahora usa exclusivamente esa deteccion,
+  ignorando el mimetype del cliente.
+
+H-02 (CWE-524, CVSS 3.1: AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:N/A:N = 3.7 Low):
+- Ninguna respuesta llevaba Cache-Control, permitiendo que caches
+  compartidas almacenaran respuestas potencialmente sensibles (hallazgo
+  DAST ZAP "Storable and Cacheable Content").
+- Fix: hook onSend global en app.ts agrega Cache-Control: no-store +
+  Pragma: no-cache a toda respuesta, excepto /uploads/products/* (imagenes
+  publicas no sensibles).
+
+Ambas verificadas con reescaneo (Semgrep, npm audit, ZAP) y pruebas P1/P2/P3
++ prueba de reversion sobre H-01 (evidencias/pruebas/, evidencias/remediacion/).
+
+Incluye ademas limpieza de 16 code smells detectados por SonarQube
+(optional chaining, Set en vez de array, String.raw, top-level await,
+imports duplicados) documentados en R3 (evidencias/sast/R3_sast.md).
