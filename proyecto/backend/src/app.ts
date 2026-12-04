@@ -109,9 +109,14 @@ export async function buildApp() {
     } else {
       // Helmet pone `Cross-Origin-Resource-Policy: same-origin` en todo, lo
       // que impide al frontend (otro origen: :4200 vs :3000) mostrar las
-      // imágenes de producto. Solo para ellas se relaja a `same-site`: el
-      // frontend del mismo sitio puede cargarlas, sitios externos no.
-      reply.header("Cross-Origin-Resource-Policy", "same-site");
+      // imágenes de producto. Solo para ellas se relaja: en local basta
+      // `same-site`; en la nube la web (web.app) y la API (onrender.com) son
+      // sitios distintos (por eso la cookie usa SameSite=None), así que ahí
+      // se usa `cross-origin`. Son imágenes públicas, sin datos sensibles.
+      reply.header(
+        "Cross-Origin-Resource-Policy",
+        env.cookieSameSite === "none" ? "cross-origin" : "same-site",
+      );
     }
     return payload;
   });
