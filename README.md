@@ -168,7 +168,11 @@ Variables clave:
   fecha de recepción.
 - Contraseñas con bcrypt y tokens de sesión guardados solo como hash.
 - Pruebas: `npm run test:integracion` (11 pruebas, incluidas las de
-  permisos y de integridad).
+  permisos y de integridad). Por seguridad solo corren contra una base de
+  pruebas en el puerto **5435** (borran y crean datos): por ejemplo
+  `docker run -d --name levalerie-pruebas -e POSTGRES_USER=levalerie -e POSTGRES_PASSWORD=levalerie_dev_only -e POSTGRES_DB=levalerie -p 5435:5432 postgres:16-alpine`,
+  y en `.env` usar `localhost:5435`. Se comprobó desde un clon limpio:
+  migraciones, usuario `levalerie_app`, seed, compilación y 11 de 11 pruebas.
 
 Dependencias: `npm audit` reporta 0 vulnerabilidades en el backend salvo un
 hallazgo alto en `deepmerge-ts`, transitivo del **CLI de Prisma** (paquete de
