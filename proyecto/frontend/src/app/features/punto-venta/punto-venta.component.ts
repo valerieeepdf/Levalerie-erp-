@@ -7,6 +7,7 @@ import { SalesService } from "../../core/services/sales.service";
 import { ToastService } from "../../core/services/toast.service";
 import { Product, Category, SaleTicket } from "../../core/models/catalog.model";
 import { API_BASE_URL } from "../../core/config/api.config";
+import { downloadTicketPdf, printTicket } from "../../core/utils/sales-pdf";
 
 interface CartLine {
   product: Product;
@@ -91,7 +92,11 @@ interface CartLine {
           }
           <hr />
           <div class="ticket-total"><span>Total</span><span>$ {{ lastTicket()!.total.toFixed(2) }}</span></div>
-          <button class="btn btn-primary" (click)="closeTicket()">Nueva venta</button>
+          <div class="ticket-actions">
+            <button class="btn btn-secondary" (click)="printTicket(lastTicket()!)">Imprimir</button>
+            <button class="btn btn-secondary" (click)="downloadTicketPdf(lastTicket()!)">PDF</button>
+            <button class="btn btn-primary" (click)="closeTicket()">Nueva venta</button>
+          </div>
         </div>
       </div>
     }
@@ -125,12 +130,25 @@ interface CartLine {
       .total { font-weight: 700; font-size: 1.05rem; color: var(--color-blue-dark); }
       .cobrar { width: 100%; justify-content: center; }
 
+      /* Revisión del proyecto (C3): en tableta y teléfono el carrito va debajo del catálogo. */
+      @media (max-width: 900px) {
+        .pos { flex-direction: column; }
+        .catalog { width: 100%; }
+        .cart { width: 100%; position: static; }
+        .grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+      }
+      @media (max-width: 480px) {
+        .filters { flex-direction: column; }
+        .grid { grid-template-columns: repeat(2, 1fr); gap: 0.6rem; }
+      }
+
       .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.4); display: flex; align-items: center; justify-content: center; z-index: 500; }
       .ticket { width: 100%; max-width: 340px; font-family: "Courier New", monospace; }
       .ticket h2 { text-align: center; }
       .ticket-meta { font-size: 0.8rem; text-align: center; margin: 0.1rem 0; color: var(--color-gray-dark); }
       .ticket-item { display: flex; justify-content: space-between; font-size: 0.85rem; margin: 0.2rem 0; }
       .ticket-total { display: flex; justify-content: space-between; font-weight: 700; margin: 0.5rem 0 1rem; }
+      .ticket-actions { display: flex; gap: 0.5rem; justify-content: center; }
     `,
   ],
 })
@@ -141,6 +159,8 @@ export class PuntoVentaComponent {
   private readonly toast = inject(ToastService);
 
   protected readonly Number = Number;
+  protected readonly printTicket = printTicket;
+  protected readonly downloadTicketPdf = downloadTicketPdf;
   protected readonly products = signal<Product[]>([]);
   protected readonly categories = signal<Category[]>([]);
   protected readonly cart = signal<CartLine[]>([]);

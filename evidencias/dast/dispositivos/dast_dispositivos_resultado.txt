@@ -1,0 +1,110 @@
+DAST móvil (OWASP MASTG) — reloj y teléfono de Levalerie
+Fecha: 2026-12-04 15:31  ·  paquete com.levalerie.levalerie_reloj
+Reloj: emulator-5554, Android 14, sdk_gwear_x86_64
+Teléfono: emulator-5556, Android 13, sdk_gphone64_x86_64
+Reloj: uid de la app 10115
+Teléfono: uid de la app 10174
+
+[DM-05] Reloj: conexiones de red
+  muestras de conexiones ESTABLISHED de la app (puerto remoto): [443] en 14 muestras
+  => DM-05 Reloj: CUMPLE — Solo HTTPS (443); cleartextTrafficPermitted=false salvo 10.0.2.2 y localhost (network_security_config.xml)
+
+[DM-05] Teléfono: conexiones de red
+  muestras de conexiones ESTABLISHED de la app (puerto remoto): [443] en 25 muestras
+  => DM-05 Teléfono: CUMPLE — Solo HTTPS (443); cleartextTrafficPermitted=false salvo 10.0.2.2 y localhost (network_security_config.xml)
+
+[DM-04] Reloj: registros (logcat)
+  líneas de adbd excluidas (comandos de esta prueba): 2
+  acción previa: abrir la app y consultar las alertas en la nube
+  líneas en logcat: 1240; de la app: 4; con el correo: 0
+    I/flutter ( 4923): [IMPORTANT:flutter/shell/platform/android/android_context_gl_impeller.cc(104)] Using the Impeller rendering backend (OpenGLES).
+    I/flutter ( 4923): The Dart VM service is listening on http://127.0.0.1:44301/hWOmaIPXpbA=/
+    I/flutter ( 5056): [IMPORTANT:flutter/shell/platform/android/android_context_gl_impeller.cc(104)] Using the Impeller rendering backend (OpenGLES).
+    I/flutter ( 5056): The Dart VM service is listening on http://127.0.0.1:36347/HmxSp0F3VxU=/
+  => DM-04 Reloj: CUMPLE — logcat no contiene la contraseña ni tokens
+
+[DM-04] Teléfono: registros (logcat)
+  líneas de adbd excluidas (comandos de esta prueba): 122
+  acción previa: iniciar sesión con la contraseña y consultar recetas
+  líneas en logcat: 1619; de la app: 0; con el correo: 2
+  => DM-04 Teléfono: CUMPLE — logcat no contiene la contraseña ni tokens
+
+[DM-02] Reloj: almacenamiento local
+  archivos de la app:
+    ./no_backup/androidx.work.workdb                                        106496 B  secretos=ninguno
+    ./no_backup/androidx.work.workdb-journal                                     0 B  secretos=ninguno
+    ./app_flutter/flutter_assets/kernel_blob.bin                           71697008 B  secretos=ninguno
+    ./app_flutter/flutter_assets/vm_snapshot_data                                0 B  secretos=ninguno
+    ./app_flutter/flutter_assets/isolate_snapshot_data                     11647016 B  secretos=ninguno
+    ./app_flutter/res_timestamp-1-1796410262905                                  0 B  secretos=ninguno
+    ./files/flutter_callback_cache.json                                        168 B  secretos=ninguno
+    ./files/profileInstalled                                                    24 B  secretos=ninguno
+    ./shared_prefs/flutter_workmanager_plugin.xml                              183 B  secretos=ninguno
+    ./shared_prefs/FlutterSecureStorageConfiguration:FlutterSecureStorage.xml     240 B  secretos=ninguno
+    ./shared_prefs/FlutterSecureKeyStorage.xml                                 536 B  secretos=ninguno
+    ./shared_prefs/FlutterSecureStorage.xml                                   1142 B  secretos=ninguno
+    ./shared_prefs/levalerie_produccion.xml                                    999 B  secretos=ninguno
+    ./shared_prefs/levalerie_registros.xml                                     445 B  secretos=ninguno
+    ./shared_prefs/FlutterSharedPreferences.xml                               2011 B  secretos=ninguno
+  => DM-02 Reloj: CUMPLE — Sin contraseñas ni tokens en texto plano
+
+[DM-03] Reloj: respaldo
+  flags: [DEBUGGABLE HAS_CODE ALLOW_CLEAR_USER_DATA]
+  bmgr backupnow -> Running incremental backup for 1 requested packages. | Backup finished with result: Backup is not allowed
+  => DM-03 Reloj: CUMPLE — allowBackup=false: Android no respalda los datos de la app
+
+[DM-01] Reloj: componentes exportados
+  servicios exportados: ['.produccion.ProduccionListenerService']
+  am startservice .produccion.ProduccionListenerService -> Starting service: Intent { act=com.google.android.gms.wearable.MESSAGE_RECEIVED cmp=com.levalerie.levalerie_reloj/.produccion.ProduccionListenerService }
+  am start con datos manipulados -> Starting: Intent { dat=levalerie://x/... cmp=com.levalerie.levalerie_reloj/.MainActivity (has extras) }
+  proceso vivo: sí; cierres forzados: 0
+  => DM-01 Reloj: CUMPLE — La app ignora el intent manipulado y no se cierra; los servicios de Wear OS solo procesan mensajes de Google Play Services
+
+[DM-02] Teléfono: almacenamiento local
+  archivos de la app:
+    ./shared_prefs/FirebaseHeartBeatW0RFRkFVTFRd+MToxMDk4NjY3NjM0NDUwOmFuZHJvaWQ6N2I1YjcxODZmY2MwMTUwYThkOGRjYg.xml     533 B  secretos=ninguno
+    ./shared_prefs/com.google.firebase.auth.api.Store.W0RFRkFVTFRd+MToxMDk4NjY3NjM0NDUwOmFuZHJvaWQ6N2I1YjcxODZmY2MwMTUwYThkOGRjYg.xml    4168 B  secretos=['JWT']  (correo)
+    ./files/profileInstalled                                                    24 B  secretos=ninguno
+    ./databases/firestore.%5BDEFAULT%5D.levalerie-produccion-ddi.%28default%29  159744 B  secretos=ninguno  (correo)
+    ./databases/firestore.%5BDEFAULT%5D.levalerie-produccion-ddi.%28default%29-journal       0 B  secretos=ninguno
+  => DM-02 Teléfono: HALLAZGO BAJO — El token del backend no se guarda; el SDK de Firebase Auth guarda su sesión (JWT) en el almacenamiento privado de la app (riesgo bajo aceptado, H-14)
+
+[DM-03] Teléfono: respaldo
+  flags: [DEBUGGABLE HAS_CODE ALLOW_CLEAR_USER_DATA]
+  bmgr backupnow -> Package com.levalerie.levalerie_reloj with result: Backup is not allowed | Backup finished with result: Success
+  => DM-03 Teléfono: CUMPLE — allowBackup=false: Android no respalda los datos de la app
+
+[DM-01] Teléfono: componentes exportados
+  servicios exportados: ['com.levalerie.produccion.registros.RegistroListenerService']
+  am startservice com.levalerie.produccion.registros.RegistroListenerService -> Starting service: Intent { act=com.google.android.gms.wearable.MESSAGE_RECEIVED cmp=com.levalerie.levalerie_reloj/com.levalerie.produccion.registros.RegistroListenerService }
+  am start con datos manipulados -> Starting: Intent { dat=levalerie://x/... cmp=com.levalerie.levalerie_reloj/com.levalerie.produccion.MainActivity (has extras) }
+  proceso vivo: sí; cierres forzados: 0
+  => DM-01 Teléfono: CUMPLE — La app ignora el intent manipulado y no se cierra; los servicios de Wear OS solo procesan mensajes de Google Play Services
+
+[DM-07] Teléfono: la sesión no se guarda en el dispositivo
+  después de cerrar y abrir la app: «Iniciar sesión»
+  => DM-07 Teléfono: CUMPLE — El token vive solo en memoria: al cerrar la app hay que volver a iniciar sesión
+
+[DM-06] Teléfono: intercepción con el proxy de ZAP (MITM)
+  pantalla: le valerie✦ | Teléfono de producción | Controla la producción de recetas en el reloj del panadero y recibe los registros de piezas producidas. | inventario@levalerie.test | Correo | •••••••••••• | Contraseña | Sin conexión con el servidor de Levalerie. | Iniciar sesión | Solo pueden entrar usuarios 
+  errores TLS en logcat: 0
+  registro de ZAP, rechazos del certificado por el cliente: 1
+    2203746 [ZAP-IO-2-19] WARN  org.zaproxy.addon.network.internal.handlers.ServerExceptionHandler - Failed while establishing secure connection, cause: (certificate_unknown) Received fatal alert: certifi
+  => DM-06 Teléfono: CUMPLE — La app rechaza el certificado de ZAP: no inicia sesión y la contraseña no llega al proxy en claro
+
+Resumen
+ID     Dispositivo Prueba                   Resultado  Detalle
+DM-05  Reloj      Red                      Cumple     Solo HTTPS (443); cleartextTrafficPermitted=false salvo 10.0.2.2 y localhost (network_security_config.xml)
+DM-05  Teléfono   Red                      Cumple     Solo HTTPS (443); cleartextTrafficPermitted=false salvo 10.0.2.2 y localhost (network_security_config.xml)
+DM-04  Reloj      Registros                Cumple     logcat no contiene la contraseña ni tokens
+DM-04  Teléfono   Registros                Cumple     logcat no contiene la contraseña ni tokens
+DM-02  Reloj      Almacenamiento local     Cumple     Sin contraseñas ni tokens en texto plano
+DM-03  Reloj      Respaldo                 Cumple     allowBackup=false: Android no respalda los datos de la app
+DM-01  Reloj      Componentes exportados   Cumple     La app ignora el intent manipulado y no se cierra; los servicios de Wear OS solo procesan mensajes de Google Play Services
+DM-02  Teléfono   Almacenamiento local     Hallazgo bajo El token del backend no se guarda; el SDK de Firebase Auth guarda su sesión (JWT) en el almacenamiento privado de la app (riesgo bajo aceptado, H-14)
+DM-03  Teléfono   Respaldo                 Cumple     allowBackup=false: Android no respalda los datos de la app
+DM-01  Teléfono   Componentes exportados   Cumple     La app ignora el intent manipulado y no se cierra; los servicios de Wear OS solo procesan mensajes de Google Play Services
+DM-07  Teléfono   Sesión                   Cumple     El token vive solo en memoria: al cerrar la app hay que volver a iniciar sesión
+DM-06  Teléfono   Intercepción             Cumple     La app rechaza el certificado de ZAP: no inicia sesión y la contraseña no llega al proxy en claro
+
+12 de 12 pruebas sin fallas (1 con un hallazgo bajo aceptado); 0 fallas.

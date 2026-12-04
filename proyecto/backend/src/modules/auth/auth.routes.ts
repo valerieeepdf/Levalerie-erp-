@@ -60,8 +60,8 @@ const strictAuthRateLimit = {
 function setRefreshCookie(reply: import("fastify").FastifyReply, token: string) {
   reply.setCookie(REFRESH_COOKIE, token, {
     httpOnly: true,
-    secure: env.isProduction,
-    sameSite: "strict",
+    secure: env.isProduction || env.cookieSameSite === "none",
+    sameSite: env.cookieSameSite,
     path: "/users",
     maxAge: 7 * 24 * 60 * 60,
   });
@@ -104,7 +104,7 @@ export async function authRoutes(app: FastifyInstance) {
     if (presented) {
       await revokeRefreshToken(presented);
     }
-    reply.clearCookie(REFRESH_COOKIE, { path: "/users" });
+    reply.clearCookie(REFRESH_COOKIE, { path: "/users", sameSite: env.cookieSameSite, secure: env.isProduction || env.cookieSameSite === "none" });
     return reply.send({ ok: true });
   });
 

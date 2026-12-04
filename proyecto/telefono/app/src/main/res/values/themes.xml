@@ -1,0 +1,5 @@
+<resources>
+    <style name="Theme.LevalerieProduccion" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">#5B7FA6</item>
+    </style>
+</resources>

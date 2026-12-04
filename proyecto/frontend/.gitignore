@@ -42,3 +42,8 @@ __screenshots__/
 # System files
 .DS_Store
 Thumbs.db
+
+# Práctica 8 (Playwright)
+/e2e-resultados
+/test-results
+/playwright-report

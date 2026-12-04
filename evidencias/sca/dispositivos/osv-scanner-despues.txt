@@ -1,0 +1,7 @@
+Starting filesystem walk for root: /
+Scanned /src/reloj/pubspec.lock file and found 80 packages
+Scanned /src/reloj/packages/task_alert/pubspec.lock file and found 27 packages
+Scanned /osv/gradle.lockfile file and found 141 packages
+End status: 0 dirs visited, 3 inodes visited, 3 Extract calls, 29.831821ms elapsed, 29.831963ms wall time
+
+No issues found

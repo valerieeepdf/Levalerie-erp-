@@ -6,3 +6,13 @@ export interface AuthUser {
   name: string;
   role: Role;
 }
+
+export interface ManagedUser {
+  id: string;
+  email: string;
+  name: string;
+  role: Role;
+  active: boolean;
+  lockedUntil: string | null;
+  createdAt: string;
+}

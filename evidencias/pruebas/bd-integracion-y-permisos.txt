@@ -1,0 +1,23 @@
+  ✔ la app se conecta con levalerie_app y no con el dueño de la base (104.798ms)
+  ✔ no puede modificar ni borrar la bitácora (AuditLog) (73.4124ms)
+  ✔ no puede modificar ni borrar ventas (14.1797ms)
+  ✔ no puede crear tablas ni leer la tabla de migraciones (8.6873ms)
+  ✔ sí puede leer y hacer su trabajo normal (23.3045ms)
+✔ Usuario de la BD con mínimo privilegio (levalerie_app) (226.9221ms)
+DEF-01 -> intentos con proveedor duplicado: 0 de 10
+  ✔ DEF-01: dos altas iguales al mismo tiempo deben dejar un solo proveedor (205.0386ms)
+✔ Proveedores (API + base de datos de pruebas) (848.6837ms)
+  ✔ flujo correcto: la venta se guarda, el total lo calcula el servidor y el stock baja (37.9445ms)
+  ✔ error: si un producto no tiene stock suficiente se rechaza toda la venta y nada cambia (30.6173ms)
+  ✔ error: no se puede vender un producto desactivado (13.6277ms)
+  ✔ validación: la API rechaza una cantidad de 0 antes de tocar la base (3.5756ms)
+  ✔ integridad: la base de datos no deja el stock en negativo aunque se salte la API (7.9763ms)
+✔ Registro de ventas (API + base de datos de pruebas) (804.1347ms)
+ℹ tests 11
+ℹ suites 3
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1646.4285

@@ -66,7 +66,10 @@ export function signAccessToken(app: FastifyInstance, user: { id: string; email:
 }
 
 export async function issueRefreshToken(app: FastifyInstance, userId: string) {
-  const token = app.jwt.refresh.sign({ sub: userId });
+  // `jti` aleatorio: sin él, dos tokens emitidos al mismo usuario en el mismo
+  // segundo (p.ej. login y refresh inmediato desde el reloj) serían idénticos
+  // y chocarían con el índice único de tokenHash.
+  const token = app.jwt.refresh.sign({ sub: userId, jti: crypto.randomUUID() });
   const decoded = app.jwt.refresh.decode<{ exp: number }>(token);
   await prisma.refreshToken.create({
     data: {

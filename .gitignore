@@ -4,13 +4,32 @@ node_modules/
 # Env files (never commit real secrets)
 .env
 .env.local
+.env.*
 *.env
 !*.env.example
+!.env.example
+.neon
 
 # Build output
 dist/
 build/
 .angular/
+.gradle/
+.dart_tool/
+.flutter-plugins-dependencies
+.firebase/
+
+# Configuración local y credenciales de Android/Firebase (no se suben)
+local.properties
+key.properties
+*.jks
+*.keystore
+google-services.json
+
+# Resultados de pruebas generados (las evidencias curadas están en evidencias/)
+test-results/
+playwright-report/
+e2e-resultados/
 
 # Logs
 *.log
@@ -24,6 +43,7 @@ Thumbs.db
 .vscode/
 .idea/
 .claude/
+*.iml
 
 # Prisma
 prisma/*.db

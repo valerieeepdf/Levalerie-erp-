@@ -21,9 +21,25 @@ export const routes: Routes = [
     children: [
       { path: "", redirectTo: "categorias", pathMatch: "full" },
       {
+        path: "inicio",
+        canActivate: [roleGuard(["ADMIN"])],
+        loadComponent: () => import("./features/inicio/inicio.component").then((m) => m.InicioComponent),
+      },
+      {
+        path: "usuarios",
+        canActivate: [roleGuard(["ADMIN"])],
+        loadComponent: () => import("./features/usuarios/usuarios.component").then((m) => m.UsuariosComponent),
+      },
+      {
         path: "categorias",
         loadComponent: () =>
           import("./features/categorias/categorias.component").then((m) => m.CategoriasComponent),
+      },
+      {
+        path: "proveedores",
+        canActivate: [roleGuard(["ADMIN", "INVENTARIO"])],
+        loadComponent: () =>
+          import("./features/proveedores/proveedores.component").then((m) => m.ProveedoresComponent),
       },
       {
         path: "insumos",
@@ -37,10 +53,26 @@ export const routes: Routes = [
           import("./features/productos/productos.component").then((m) => m.ProductosComponent),
       },
       {
+        path: "recetas",
+        canActivate: [roleGuard(["ADMIN", "INVENTARIO"])],
+        loadComponent: () => import("./features/recetas/recetas.component").then((m) => m.RecetasComponent),
+      },
+      {
+        path: "compras",
+        canActivate: [roleGuard(["ADMIN", "INVENTARIO"])],
+        loadComponent: () => import("./features/compras/compras.component").then((m) => m.ComprasComponent),
+      },
+      {
         path: "punto-venta",
         canActivate: [roleGuard(["ADMIN", "CAJERO"])],
         loadComponent: () =>
           import("./features/punto-venta/punto-venta.component").then((m) => m.PuntoVentaComponent),
+      },
+      {
+        path: "historial-ventas",
+        canActivate: [roleGuard(["ADMIN", "CAJERO"])],
+        loadComponent: () =>
+          import("./features/historial-ventas/historial-ventas.component").then((m) => m.HistorialVentasComponent),
       },
     ],
   },

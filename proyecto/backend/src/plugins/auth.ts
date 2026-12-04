@@ -17,14 +17,14 @@ declare module "fastify" {
     authenticate: (request: FastifyRequest, reply: FastifyReply) => Promise<void>;
     authorize: (roles: Role[]) => (request: FastifyRequest, reply: FastifyReply) => Promise<void>;
   }
-  interface FastifyRequest {
-    user: AccessTokenPayload;
-  }
 }
 
+// `request.user` lo declara @fastify/jwt; su tipo se fija aquí vía
+// FastifyJWT.user (redeclararlo en FastifyRequest rompe `tsc`).
 declare module "@fastify/jwt" {
   interface FastifyJWT {
     namespaces: "access" | "refresh";
+    user: AccessTokenPayload;
   }
 }
 

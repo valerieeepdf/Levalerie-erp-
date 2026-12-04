@@ -13,15 +13,27 @@ import { ToastContainerComponent } from "../toast/toast-container.component";
       <aside class="sidebar">
         <div class="brand">le valerie<span>✦</span></div>
         <nav>
+          @if (role() === 'ADMIN') {
+            <a routerLink="/inicio" routerLinkActive="active">Inicio</a>
+          }
           <a routerLink="/categorias" routerLinkActive="active">Categorías</a>
           @if (role() === 'ADMIN' || role() === 'INVENTARIO') {
+            <a routerLink="/proveedores" routerLinkActive="active">Proveedores</a>
             <a routerLink="/insumos" routerLinkActive="active">Insumos</a>
           }
           @if (role() === 'ADMIN') {
             <a routerLink="/productos" routerLinkActive="active">Productos</a>
           }
+          @if (role() === 'ADMIN' || role() === 'INVENTARIO') {
+            <a routerLink="/recetas" routerLinkActive="active">Recetas</a>
+            <a routerLink="/compras" routerLinkActive="active">Compras</a>
+          }
           @if (role() === 'ADMIN' || role() === 'CAJERO') {
             <a routerLink="/punto-venta" routerLinkActive="active">Punto de venta</a>
+            <a routerLink="/historial-ventas" routerLinkActive="active">Historial de ventas</a>
+          }
+          @if (role() === 'ADMIN') {
+            <a routerLink="/usuarios" routerLinkActive="active">Usuarios</a>
           }
         </nav>
         <div class="user-box">
@@ -98,8 +110,50 @@ import { ToastContainerComponent } from "../toast/toast-container.component";
       }
       .content {
         flex: 1;
+        min-width: 0;
         padding: 2rem;
         overflow-y: auto;
+      }
+      /* Revisión del proyecto (C3): en pantallas angostas el menú pasa arriba, en una fila desplazable. */
+      @media (max-width: 760px) {
+        .shell {
+          flex-direction: column;
+        }
+        .sidebar {
+          width: auto;
+          padding: 0.75rem 1rem;
+          gap: 0.6rem;
+        }
+        .brand {
+          margin-bottom: 0;
+          font-size: 1.2rem;
+        }
+        nav {
+          flex-direction: row;
+          overflow-x: auto;
+          gap: 0.3rem;
+          scrollbar-width: none;
+        }
+        nav a {
+          white-space: nowrap;
+          padding: 0.45rem 0.65rem;
+        }
+        .user-box {
+          flex-direction: row;
+          align-items: center;
+          gap: 0.6rem;
+          padding-top: 0.6rem;
+        }
+        .user-role {
+          margin-bottom: 0;
+        }
+        .user-box .btn {
+          margin-left: auto;
+          padding: 0.35rem 0.7rem;
+        }
+        .content {
+          padding: 1rem;
+        }
       }
     `,
   ],

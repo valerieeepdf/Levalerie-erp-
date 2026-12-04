@@ -1,0 +1,25 @@
+                  
+                  
+┌────────────────┐
+│ 1 Code Finding │
+└────────────────┘
+                                             
+    telefono/app/src/main/AndroidManifest.xml
+    ❯❱ java.android.security.exported_activity.exported_activity
+          ❰❰ Blocking ❱❱
+          The application exports an activity. Any application on the device can launch the exported activity
+          which may compromise the integrity of your application or its data.  Ensure that any exported      
+          activities do not have privileged access to your application's control plane.                      
+          Details: https://sg.run/eNGZ                                                                       
+                                                                                                             
+           14┆ <activity
+           15┆     android:name=".MainActivity"
+           16┆     android:exported="true"
+           17┆     android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|density|k
+               eyboardHidden|uiMode"                                                                      
+           18┆     android:windowSoftInputMode="adjustResize">
+           19┆     <!-- Al girar el teléfono o cambiar el tamaño de pantalla, Compose
+           20┆          redibuja sin recrear la actividad: antes se perdía la sesión
+           21┆          y la app regresaba al inicio de sesión. -->
+           22┆     <intent-filter>
+           23┆         <action android:name="android.intent.action.MAIN" />

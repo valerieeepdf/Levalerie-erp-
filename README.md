@@ -6,7 +6,9 @@ Levalerie (ERP de panadería), conforme a `docs/SEGG_Evaluacion_2_Remedial.pdf`.
 ## Nombre y objetivo del proyecto
 
 **Levalerie ERP**: plataforma de gestión integral para una panadería
-(catálogo de productos e insumos, categorías, punto de venta). Objetivo de
+(catálogo de productos e insumos, categorías, punto de venta, recetas y
+compras), con dos clientes móviles: un reloj Wear OS para el panadero y un
+teléfono Android de producción. Objetivo de
 esta rama: demostrar el ciclo completo de auditoría de seguridad —
 comprender → modelar → analizar → identificar → corregir → probar →
 documentar → explicar — sobre este proyecto real.
@@ -19,24 +21,31 @@ Basado en `docs/Levalerie_Requerimientos_ERP.pdf`.
 | ------------- | ---------------------------------------------------- |
 | Frontend      | Angular 21 (standalone components, signals), SCSS    |
 | Backend       | Fastify 5 + TypeScript, Prisma ORM 6.12               |
-| Base de datos | PostgreSQL 16 (Docker)                                |
+| Base de datos | PostgreSQL 18 en Neon (nube) y PostgreSQL 16 en Docker (pruebas) |
+| Reloj         | Flutter (Wear OS 5)                                  |
+| Teléfono      | Kotlin + Jetpack Compose, Wearable Data Layer, Cloud Firestore |
 | Auth          | JWT (access + refresh), bcrypt, RBAC                  |
 | SAST          | Semgrep, SonarQube (ver `evidencias/sast/`)           |
 | DAST          | OWASP ZAP baseline (ver `evidencias/dast/`)           |
-| SCA           | npm audit (ver `evidencias/sca/`)                     |
+| SCA           | npm audit y OSV-Scanner (ver `evidencias/sca/`)       |
+| DAST móvil    | Pruebas OWASP MASTG con adb (ver `evidencias/dast/dispositivos/`) |
 
 ## Alcance funcional actual (MVP)
 
 - **Login** — email/password, JWT, bloqueo por intentos fallidos, recuperación de contraseña.
 - **Categorías** — CRUD (solo ADMIN).
+- **Proveedores** — CRUD con métricas (total/activos); crear, editar y
+  desactivar solo ADMIN, consulta ADMIN/INVENTARIO.
 - **Insumos** — CRUD con stock, costo y proveedor asociado (ADMIN/INVENTARIO).
 - **Productos** — CRUD con imagen, categoría y stock (solo ADMIN).
 - **Punto de Venta** — carrito, cobro, ticket (ADMIN/CAJERO). El precio y el
   stock siempre se recalculan en el servidor, nunca se confía en lo enviado
   por el cliente.
 
-Pendiente para fases siguientes: Proveedores (CRUD completo — hoy solo hay
-listado), Recetas, Compras, Historial de Ventas.
+- **Recetas, Compras e Historial de Ventas** — implementados.
+- **Reloj (Wear OS)** — alertas de stock crítico y registro de producción.
+- **Teléfono de producción** — controla la producción en el reloj y registra
+  fallas de equipo en Cloud Firestore.
 
 ## Requisitos
 
@@ -72,7 +81,12 @@ node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
 # Pega el resultado en JWT_ACCESS_SECRET y JWT_REFRESH_SECRET de .env (valores distintos para cada uno)
 
 npm install
-npm run prisma:migrate   # crea las tablas
+npm run prisma:migrate   # crea las tablas (usa DIRECT_URL, el dueño de la base)
+
+# Usuario de mínimo privilegio con el que se conecta la app (DATABASE_URL):
+docker exec -i levalerie-db psql -U levalerie -d levalerie < prisma/permisos_app.sql
+docker exec levalerie-db psql -U levalerie -d levalerie -c "ALTER ROLE levalerie_app PASSWORD 'la-misma-de-DATABASE_URL'"
+
 npm run prisma:seed      # usuarios y datos de prueba
 npm run dev               # http://localhost:3000
 ```
@@ -83,13 +97,13 @@ npm run dev               # http://localhost:3000
 > `netstat -ano | findstr :3000` y mata el proceso viejo, o corre
 > `npx tsx src/server.ts` (sin watch) y reinicia manualmente.
 
-Usuarios de prueba (creados por el seed):
+Usuarios de prueba (creados por el seed). Las contraseñas no se escriben aquí: el seed las toma de `backend/.env` (ver `.env.example`).
 
 | Rol        | Email                      | Password         |
 | ---------- | --------------------------- | ---------------- |
-| ADMIN      | admin@levalerie.test        | Admin123!         |
-| INVENTARIO | inventario@levalerie.test   | Inventario123!    |
-| CAJERO     | cajero@levalerie.test       | Cajero123!        |
+| ADMIN      | admin@levalerie.test        | `SEED_PW_ADMIN` en `backend/.env` |
+| INVENTARIO | inventario@levalerie.test   | `SEED_PW_INVENTARIO` en `backend/.env` |
+| CAJERO     | cajero@levalerie.test       | `SEED_PW_CAJERO` en `backend/.env` |
 
 ### 3. Frontend
 
@@ -114,7 +128,9 @@ localmente y nunca subirse a control de versiones (`.env` está en
 
 Variables clave:
 
-- `DATABASE_URL` — cadena de conexión a Postgres.
+- `DATABASE_URL` — conexión de la app con el usuario `levalerie_app`
+  (mínimo privilegio, se crea con `proyecto/backend/prisma/permisos_app.sql`).
+- `DIRECT_URL` — conexión del dueño de la base; solo la usan las migraciones.
 - `JWT_ACCESS_SECRET` / `JWT_REFRESH_SECRET` — secretos independientes para
   cada tipo de token (así una fuga de uno no compromete el otro).
 - `CORS_ORIGIN` — origen exacto permitido (sin wildcard).
@@ -140,6 +156,20 @@ Variables clave:
 - Auditoría de eventos críticos (login, cambios de contraseña, CRUD,
   ventas) en la tabla `AuditLog`.
 
+### Seguridad de la base de datos
+
+- Conexión cifrada con Neon (`sslmode=require`, `channel_binding=require`).
+- Mínimo privilegio: la app usa `levalerie_app`, que solo puede hacer lo que
+  el código hace. No puede crear ni borrar tablas, ni modificar o borrar la
+  bitácora (`AuditLog`) o las ventas (`prisma/permisos_app.sql`).
+- Integridad en la propia base (migración `20261204120000_integridad`):
+  nombre de proveedor único (corrige DEF-01), stock y costos no negativos,
+  precios y cantidades mayores a 0, y una compra recibida siempre tiene
+  fecha de recepción.
+- Contraseñas con bcrypt y tokens de sesión guardados solo como hash.
+- Pruebas: `npm run test:integracion` (11 pruebas, incluidas las de
+  permisos y de integridad).
+
 Dependencias: `npm audit` reporta 0 vulnerabilidades en el backend salvo un
 hallazgo alto en `deepmerge-ts`, transitivo del **CLI de Prisma** (paquete de
 desarrollo, no se empaqueta en producción); el fix disponible obliga a
@@ -157,7 +187,13 @@ con este proyecto, por lo que se documenta como riesgo aceptado.
 | Hardening  | `evidencias/hardening/`   |
 | Remediación | `evidencias/remediacion/`|
 | Pruebas    | `evidencias/pruebas/`     |
+| Matriz de hallazgos y cobertura por cliente | `evidencias/R3_matriz_integrada.md` |
 | Reporte E2 integrado | `reporte/E2_Remedial_Seguridad.pdf` |
+
+**Ampliación del 4 de diciembre de 2026 (versión 2.0 del E2):** el reloj, el
+teléfono y la base de datos tienen su propio STRIDE, SAST, DAST, SCA y
+hardening, en las subcarpetas `dispositivos/` y `bd/` de cada área. Resumen en
+la sección «Ampliación» del reporte E2.
 
 ## Dos vulnerabilidades corregidas
 
@@ -177,7 +213,7 @@ antes/después y pruebas) en `evidencias/remediacion/R5_remediacion.md`.
 ## Commits de remediación
 
 Ver `evidencias/remediacion/commits.txt` para el hash y mensaje completo.
-Commit: `f66eeed79f4b99c9609502ec065bdf85c46d22ce`.
+Commit: `99a34f545d1e79c142d23cb6ea50727d102e0b48` (`git show 99a34f5`).
 
 ## Estructura del repositorio (rama evaluacion-2-remedial)
 
@@ -203,7 +239,9 @@ evaluacion-2-remedial/
     │       ├── modules/          # auth, categories, insumos, products, sales, uploads
     │       ├── plugins/          # security (helmet/cors/rate-limit), auth (jwt/rbac)
     │       └── schemas/          # fragmentos de JSON Schema reutilizables
-    └── frontend/              # Angular 21
+    ├── reloj/                 # App Flutter para Wear OS
+    ├── telefono/              # App Kotlin del teléfono de producción
+    └── frontend/              # Angular 21 (PWA)
         └── src/app/
             ├── core/             # guards, interceptor, services, models
             ├── features/         # auth, categorias, insumos, productos, punto-venta
@@ -212,12 +250,16 @@ evaluacion-2-remedial/
 
 ## Limitaciones y pendientes
 
-- Proveedores, Recetas, Compras e Historial de Ventas: pendientes (backend
-  de Ventas ya persiste los datos necesarios para Historial).
 - El envío real de correos de recuperación de contraseña no está
   implementado; en desarrollo, el token se devuelve en la respuesta del
   endpoint para poder probar el flujo sin proveedor de email configurado
   (nunca ocurre así en producción — ver `auth.routes.ts`).
-- No hay pruebas automatizadas (unitarias/e2e) más allá de las pruebas
-  manuales de remediación en `evidencias/pruebas/`.
-- HTTPS/TLS no está configurado (asumido detrás de un proxy en producción).
+- En desarrollo local la API se usa por HTTP; en la nube (Render y Firebase
+  Hosting) todo el tráfico va por HTTPS.
+- Las apps del reloj y del teléfono se probaron como compilaciones de
+  depuración; falta una versión release firmada.
+- `google-services.json` del teléfono no se sube al repositorio: se descarga
+  de la consola de Firebase del proyecto.
+- Riesgos residuales aceptados: H-14 (sesión de Firebase Auth en el
+  almacenamiento privado del teléfono) y las vulnerabilidades de la imagen
+  oficial de PostgreSQL que aún no tienen corrección (H-15).

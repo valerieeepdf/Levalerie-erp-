@@ -1,0 +1,17 @@
+Prueba de restauración del respaldo neon_2026-12-04_despues_de_limpiar.dump (2026-12-04 12:13)
+Contenedor temporal postgres:18-alpine, base 'restaurada'
+pg_restore: sin errores
+        tabla        | count 
+---------------------+-------
+ Productos           |     6
+ Proveedores         |     6
+ Insumos             |    13
+ Recetas             |     6
+ Ventas              |     5
+ Compras             |     4
+ Usuarios            |     3
+ Bitacora (AuditLog) |   477
+ Reglas CHECK        |    20
+ Migraciones         |     4
+(10 rows)
+

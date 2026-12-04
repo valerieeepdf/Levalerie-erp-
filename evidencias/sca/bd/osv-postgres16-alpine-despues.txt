@@ -1,0 +1,40 @@
+Scanning local image tarball "/img/pg16.tar"
+Starting filesystem walk for root: 
+End status: 345 dirs visited, 3865 inodes visited, 511 Extract calls, 19.549308ms elapsed, 19.549465ms wall time
+Starting filesystem walk for root: 
+End status: 0 dirs visited, 1 inodes visited, 1 Extract calls, 582.146µs elapsed, 582.358µs wall time
+Starting filesystem walk for root: 
+End status: 0 dirs visited, 1 inodes visited, 1 Extract calls, 156.116µs elapsed, 156.221µs wall time
+Starting filesystem walk for root: 
+End status: 0 dirs visited, 1 inodes visited, 1 Extract calls, 179.537µs elapsed, 179.629µs wall time
+Starting filesystem walk for root: 
+End status: 0 dirs visited, 1 inodes visited, 1 Extract calls, 88.903µs elapsed, 88.968µs wall time
+
+
+Container Scanning Result (Alpine Linux v3.24) (Based on "postgres" image):
+Total 5 packages affected by 87 known vulnerabilities (0 Critical, 17 High, 5 Medium, 3 Low, 62 Unknown) from 2 ecosystems.
+87 vulnerabilities can be fixed.
+
+
+Go
++------------------------------------------------------------------------------------------------------+
+| Source:artifact:usr/local/bin/gosu                                                                   |
++------------------+-------------------+---------------+------------+------------------+---------------+
+| PACKAGE          | INSTALLED VERSION | FIX AVAILABLE | VULN COUNT | INTRODUCED LAYER | IN BASE IMAGE |
++------------------+-------------------+---------------+------------+------------------+---------------+
+| golang.org/x/sys | 0.1.0             | Fix Available |          1 | # 4 Layer        | postgres      |
+| stdlib           | 1.24.6            | Fix Available |         60 | # 4 Layer        | postgres      |
++------------------+-------------------+---------------+------------+------------------+---------------+
+Alpine:v3.24
++------------------------------------------------------------------------------------------------------------------------------+
+| Source:os:lib/apk/db/installed                                                                                               |
++----------------+-------------------+---------------+------------+-------------------------+------------------+---------------+
+| SOURCE PACKAGE | INSTALLED VERSION | FIX AVAILABLE | VULN COUNT | BINARY PACKAGES (COUNT) | INTRODUCED LAYER | IN BASE IMAGE |
++----------------+-------------------+---------------+------------+-------------------------+------------------+---------------+
+| busybox        | 1.37.0-r31        | Fix Available |          1 | busybox... (3)          | # 0 Layer        | alpine        |
+| libxml2        | 2.13.9-r2         | Fix Available |         13 | libxml2                 | # 12 Layer       | postgres      |
+| openssl        | 3.5.9-r0          | Fix Available |         12 | libcrypto3, libssl3     | # 0 Layer        | alpine        |
++----------------+-------------------+---------------+------------+-------------------------+------------------+---------------+
+
+For the most comprehensive scan results, we recommend using the HTML output: `osv-scanner scan image --serve <image_name>`.
+You can also view the full vulnerability list in your terminal with: `osv-scanner scan image --format vertical <image_name>`.

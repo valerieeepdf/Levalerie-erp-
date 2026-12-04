@@ -1,0 +1,24 @@
+                   
+                   
+┌─────────────────┐
+│ 3 Code Findings │
+└─────────────────┘
+                        
+    /control/inseguro.ts
+   ❯❯❱ evidencias.sast.bd.prisma-raw-unsafe
+          ❰❰ Blocking ❱❱
+          Consulta SQL sin parámetros con $queryRawUnsafe/$executeRawUnsafe (riesgo de inyección SQL, CWE-89)
+                                                                                                             
+            3┆ await prisma.$queryRawUnsafe("SELECT * FROM \"Product\" WHERE name = '" + nombre + "'");
+   
+    ❯❱ evidencias.sast.bd.sql-concatenado
+          ❰❰ Blocking ❱❱
+          Texto SQL armado con concatenación o interpolación (posible inyección SQL)
+                                                                                    
+            3┆ await prisma.$queryRawUnsafe("SELECT * FROM \"Product\" WHERE name = '" + nombre + "'");
+   
+   ❯❯❱ evidencias.sast.bd.prisma-raw-unsafe
+          ❰❰ Blocking ❱❱
+          Consulta SQL sin parámetros con $queryRawUnsafe/$executeRawUnsafe (riesgo de inyección SQL, CWE-89)
+                                                                                                             
+            4┆ return prisma.$executeRawUnsafe(`DELETE FROM "Sale" WHERE id = '${nombre}'`);

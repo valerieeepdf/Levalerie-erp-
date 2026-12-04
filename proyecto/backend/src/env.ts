@@ -23,7 +23,16 @@ export const env = {
   jwtAccessExpiresIn: process.env.JWT_ACCESS_EXPIRES_IN ?? "15m",
   jwtRefreshExpiresIn: process.env.JWT_REFRESH_EXPIRES_IN ?? "7d",
 
-  corsOrigin: process.env.CORS_ORIGIN ?? "http://localhost:4200",
+  // Uno o varios orígenes separados por coma (p. ej. la web en Firebase Hosting).
+  corsOrigin: (process.env.CORS_ORIGIN ?? "http://localhost:4200").split(",").map((o) => o.trim()).filter(Boolean),
+
+  // En la nube (Render) hay un proxy delante: sin esto todas las peticiones
+  // parecerían venir de la misma IP y el rate limit/bloqueo sería compartido.
+  trustProxy: process.env.TRUST_PROXY === "1",
+
+  // La web en otro dominio (web.app → onrender.com) necesita SameSite=None
+  // (siempre con Secure) para que el navegador mande la cookie de refresh.
+  cookieSameSite: (process.env.COOKIE_SAMESITE ?? "strict") as "strict" | "lax" | "none",
 
   loginMaxAttempts: Number(process.env.LOGIN_MAX_ATTEMPTS ?? 5),
   loginLockoutMinutes: Number(process.env.LOGIN_LOCKOUT_MINUTES ?? 15),

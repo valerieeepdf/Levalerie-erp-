@@ -15,7 +15,7 @@ const productBodySchema = {
     categoryId: { type: "string", pattern: UUID_PATTERN },
     imageUrl: { type: "string", maxLength: 300 },
     unit: { type: "string", enum: STOCK_UNITS },
-    price: { type: "number", minimum: 0 },
+    price: { type: "number", exclusiveMinimum: 0 },
     initialStock: { type: "number", minimum: 0 },
   },
 };
@@ -31,7 +31,7 @@ const productUpdateSchema = {
     categoryId: { type: "string", pattern: UUID_PATTERN },
     imageUrl: { type: "string", maxLength: 300 },
     unit: { type: "string", enum: STOCK_UNITS },
-    price: { type: "number", minimum: 0 },
+    price: { type: "number", exclusiveMinimum: 0 },
   },
 };
 

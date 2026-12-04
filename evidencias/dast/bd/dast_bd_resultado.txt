@@ -1,0 +1,79 @@
+DAST de la base de datos — Levalerie
+Fecha: 2026-12-04T21:33:17.417Z  ·  servidor ep-***.c-16.us-east-1.aws.neon.tech (Neon, PostgreSQL)
+Versión: PostgreSQL 18.7 (3190d2f) · usuario de la app: levalerie_app · conexión: TLSv1.3
+
+[BD-01] Conexión sin TLS
+  ssl desactivado -> 28000 connection is insecure (try using `sslmode=require`)
+  => BD-01: CUMPLE — El servidor rechaza conexiones sin TLS
+
+[BD-02] Credenciales inválidas
+  contraseña incorrecta (levalerie_app) -> 28P01 password authentication failed for user 'levalerie_app'
+  usuario inexistente              -> 28P01 password authentication failed for user 'usuario_que_no_existe'
+  => BD-02: CUMPLE — Se rechazan; el mensaje no revela datos de la base
+
+[BD-03] Escalamiento de privilegios con la conexión de la app (levalerie_app)
+  Borrar la bitácora                 -> 42501 permission denied for table AuditLog
+  Vaciar la bitácora                 -> 42501 permission denied for table AuditLog
+  Modificar una venta                -> 42501 permission denied for table Sale
+  Borrar ventas                      -> 42501 permission denied for table Sale
+  Borrar una tabla                   -> 42501 must be owner of table Product
+  Cambiar una tabla                  -> 42501 must be owner of table User
+  Crear una tabla                    -> 42501 permission denied for schema public
+  Crear un usuario                   -> 42501 permission denied to create role
+  Tomar el rol del dueño             -> 42501 permission denied to set role "neondb_owner"
+  Darse permisos                     -> sin efecto: «no privileges were granted for "AuditLog"», permiso DELETE = false
+  Ejecutar comandos del servidor     -> 42501 Only COPY to stdout or from stdin is allowed
+  Leer hashes de PostgreSQL          -> 42501 permission denied for table pg_authid
+  Leer el historial de migraciones   -> 42501 permission denied for table _prisma_migrations
+  Quitar una regla CHECK             -> 42501 must be owner of table Insumo
+  => BD-03: CUMPLE — 14 de 14 operaciones peligrosas bloqueadas o sin efecto
+
+[BD-04] Datos inconsistentes directo en la base, con la conexión de la app
+  Stock negativo               -> 23514 new row for relation "Insumo" violates check constraint "Insumo_currentStock_no_negativo"
+  Precio en 0                  -> 23514 new row for relation "Product" violates check constraint "Product_price_positivo"
+  Proveedor duplicado          -> 23505 duplicate key value violates unique constraint "Supplier_name_key"
+  Nombre vacío                 -> 23514 new row for relation "Category" violates check constraint "Category_name_no_vacio"
+  Compra recibida sin fecha    -> 23514 new row for relation "Purchase" violates check constraint "Purchase_recepcion_coherente"
+  => BD-04: CUMPLE — 5 de 5 escrituras inválidas rechazadas por la base
+
+[BD-05] Inyección SQL a través de la API (https://levalerie-api.onrender.com)
+  /products  ' OR '1'='1                                      -> HTTP 200, resultados 0 (sin filtro: 6)
+  /products  '; DROP TABLE "Product";--                       -> HTTP 403 (bloqueado por Cloudflare), resultados - (sin filtro: 6)
+  /products  %' UNION SELECT email,"passwordHash" FROM "User"-- -> HTTP 200, resultados 0 (sin filtro: 6)
+  /products  \' OR 1=1 --                                     -> HTTP 403 (bloqueado por Cloudflare), resultados - (sin filtro: 6)
+  /insumos   ' OR '1'='1                                      -> HTTP 200, resultados 0 (sin filtro: 14)
+  /insumos   '; DROP TABLE "Product";--                       -> HTTP 403 (bloqueado por Cloudflare), resultados - (sin filtro: 14)
+  /insumos   %' UNION SELECT email,"passwordHash" FROM "User"-- -> HTTP 200, resultados 0 (sin filtro: 14)
+  /insumos   \' OR 1=1 --                                     -> HTTP 403 (bloqueado por Cloudflare), resultados - (sin filtro: 14)
+  /recipes   ' OR '1'='1                                      -> HTTP 200, resultados 0 (sin filtro: 6)
+  /recipes   '; DROP TABLE "Product";--                       -> HTTP 403 (bloqueado por Cloudflare), resultados - (sin filtro: 6)
+  /recipes   %' UNION SELECT email,"passwordHash" FROM "User"-- -> HTTP 200, resultados 0 (sin filtro: 6)
+  /recipes   \' OR 1=1 --                                     -> HTTP 403 (bloqueado por Cloudflare), resultados - (sin filtro: 6)
+  /users/login con correo y contraseña inyectados -> HTTP 400
+  => BD-05: CUMPLE — 13 de 13 cargas sin efecto (6 las frenó Cloudflare antes de llegar a la API)
+
+[BD-06] Inyección SQL a través de la API (http://127.0.0.1:3001)
+  /products  ' OR '1'='1                                      -> HTTP 200, resultados 0 (sin filtro: 6)
+  /products  '; DROP TABLE "Product";--                       -> HTTP 200, resultados 0 (sin filtro: 6)
+  /products  %' UNION SELECT email,"passwordHash" FROM "User"-- -> HTTP 200, resultados 0 (sin filtro: 6)
+  /products  \' OR 1=1 --                                     -> HTTP 200, resultados 0 (sin filtro: 6)
+  /insumos   ' OR '1'='1                                      -> HTTP 200, resultados 0 (sin filtro: 14)
+  /insumos   '; DROP TABLE "Product";--                       -> HTTP 200, resultados 0 (sin filtro: 14)
+  /insumos   %' UNION SELECT email,"passwordHash" FROM "User"-- -> HTTP 200, resultados 0 (sin filtro: 14)
+  /insumos   \' OR 1=1 --                                     -> HTTP 200, resultados 0 (sin filtro: 14)
+  /recipes   ' OR '1'='1                                      -> HTTP 200, resultados 0 (sin filtro: 6)
+  /recipes   '; DROP TABLE "Product";--                       -> HTTP 200, resultados 0 (sin filtro: 6)
+  /recipes   %' UNION SELECT email,"passwordHash" FROM "User"-- -> HTTP 200, resultados 0 (sin filtro: 6)
+  /recipes   \' OR 1=1 --                                     -> HTTP 200, resultados 0 (sin filtro: 6)
+  /users/login con correo y contraseña inyectados -> HTTP 400
+  => BD-06: CUMPLE — 13 de 13 cargas tratadas como texto por Prisma: sin error 500, sin datos extra ni mensajes de la base
+
+Resumen
+BD-01  Conexión sin cifrar            Cumple     El servidor rechaza conexiones sin TLS
+BD-02  Credenciales inválidas         Cumple     Se rechazan; el mensaje no revela datos de la base
+BD-03  Escalamiento de privilegios    Cumple     14 de 14 operaciones peligrosas bloqueadas o sin efecto
+BD-04  Integridad                     Cumple     5 de 5 escrituras inválidas rechazadas por la base
+BD-05  Inyección SQL (API en la nube) Cumple     13 de 13 cargas sin efecto (6 las frenó Cloudflare antes de llegar a la API)
+BD-06  Inyección SQL (API sin firewall) Cumple     13 de 13 cargas tratadas como texto por Prisma: sin error 500, sin datos extra ni mensajes de la base
+
+6 de 6 pruebas cumplen.

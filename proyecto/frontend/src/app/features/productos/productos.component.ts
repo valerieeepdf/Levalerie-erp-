@@ -105,7 +105,7 @@ const STOCK_UNITS = ["KG", "G", "L", "ML", "PIEZA"];
           </div>
           <div class="field">
             <label for="price">Precio</label>
-            <input id="price" type="number" min="0" step="0.01" formControlName="price" />
+            <input id="price" type="number" min="0.01" step="0.01" formControlName="price" />
           </div>
           @if (!editingId()) {
             <div class="field">
@@ -176,7 +176,7 @@ export class ProductosComponent {
     categoryId: ["", [Validators.required]],
     imageUrl: [""],
     unit: ["PIEZA", [Validators.required]],
-    price: [0, [Validators.required, Validators.min(0)]],
+    price: [0, [Validators.required, Validators.min(0.01)]],
     initialStock: [0, [Validators.min(0)]],
   });
 

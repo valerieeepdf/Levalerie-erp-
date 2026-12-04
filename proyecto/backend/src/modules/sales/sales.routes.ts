@@ -24,6 +24,17 @@ const saleBodySchema = {
   },
 };
 
+const DATE_PATTERN = String.raw`^\d{4}-\d{2}-\d{2}$`;
+
+const salesQuerySchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    from: { type: "string", pattern: DATE_PATTERN },
+    to: { type: "string", pattern: DATE_PATTERN },
+  },
+};
+
 const canSell = ["ADMIN", "CAJERO"] as const;
 
 export async function salesRoutes(app: FastifyInstance) {
@@ -88,6 +99,52 @@ export async function salesRoutes(app: FastifyInstance) {
       });
 
       return reply.code(201).send({ sale: toTicket(sale) });
+    },
+  );
+
+  // Historial de ventas (RF1/RF2 de Historial): filtro por rango de fechas,
+  // ambos extremos inclusivos, en la zona horaria del servidor.
+  app.get(
+    "/sales",
+    {
+      onRequest: [app.authenticate, app.authorize([...canSell])],
+      schema: { querystring: salesQuerySchema },
+    },
+    async (request, reply) => {
+      const { from, to } = request.query as { from?: string; to?: string };
+      const createdAt: { gte?: Date; lt?: Date } = {};
+      if (from) createdAt.gte = new Date(`${from}T00:00:00`);
+      if (to) {
+        const end = new Date(`${to}T00:00:00`);
+        end.setDate(end.getDate() + 1);
+        createdAt.lt = end;
+      }
+      if (createdAt.gte && createdAt.lt && createdAt.gte >= createdAt.lt) {
+        throw app.httpErrors.badRequest("La fecha inicial debe ser anterior o igual a la final.");
+      }
+
+      const where = from || to ? { createdAt } : {};
+      const [sales, summary] = await Promise.all([
+        prisma.sale.findMany({
+          where,
+          include: { cashier: { select: { name: true } }, _count: { select: { items: true } } },
+          orderBy: { createdAt: "desc" },
+          take: 500,
+        }),
+        prisma.sale.aggregate({ where, _sum: { total: true }, _count: true }),
+      ]);
+
+      return reply.send({
+        sales: sales.map((s) => ({
+          id: s.id,
+          ticketNo: s.ticketNo,
+          date: s.createdAt,
+          total: Number(s.total),
+          cashierName: s.cashier.name,
+          itemCount: s._count.items,
+        })),
+        metrics: { count: summary._count, total: Number(summary._sum.total ?? 0) },
+      });
     },
   );
 

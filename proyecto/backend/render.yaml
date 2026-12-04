@@ -1,0 +1,31 @@
+# Despliegue gratis en Render (Blueprint). La base de datos es PostgreSQL en Neon.
+services:
+  - type: web
+    name: levalerie-api
+    runtime: node
+    plan: free
+    region: virginia
+    buildCommand: npm ci --include=dev && npx prisma generate && npm run build
+    startCommand: npx prisma migrate deploy && node dist/server.js
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 22.13.1
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY
+        value: "1"
+      - key: COOKIE_SAMESITE
+        value: none
+      - key: CORS_ORIGIN
+        value: https://levalerie-produccion-ddi.web.app,https://levalerie-produccion-ddi.firebaseapp.com
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      # Conexión de la app con levalerie_app (mínimo privilegio, prisma/permisos_app.sql)
+      - key: DATABASE_URL
+        sync: false
+      # Conexión del dueño de la base: solo la usa `prisma migrate deploy`
+      - key: DIRECT_URL
+        sync: false

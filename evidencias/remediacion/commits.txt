@@ -4,8 +4,8 @@ Commits de remediación (R5)
 Commit único (H-01 + H-02, ambos hallazgos corregidos juntos por ser
 cambios pequeños e independientes, revisados y probados por separado):
 
-f66eeed79f4b99c9609502ec065bdf85c46d22ce
-Jonathan Isaías Aguilar Cortes <2023371012@uteq.edu.mx>
+99a34f545d1e79c142d23cb6ea50727d102e0b48
+valerieeepdf <valerieeepdf@users.noreply.github.com>
 Tue Aug 18 19:45:01 2026 -0600
 
 R5: corregir H-01 (upload sin validar contenido real) y H-02 (sin Cache-Control)

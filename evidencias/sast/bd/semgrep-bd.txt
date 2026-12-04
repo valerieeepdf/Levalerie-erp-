@@ -1,0 +1,29 @@
+Semgrep 1.187.0 — reglas-sql.yml (3 reglas propias) + p/sql-injection
+Comando: semgrep scan --metrics=off --no-git-ignore --config evidencias/sast/bd/reglas-sql.yml --config p/sql-injection proyecto/backend/src proyecto/backend/prisma
+Reglas ejecutadas: 9 · Archivos analizados: 24 · Hallazgos: 0 · Errores: 0
+
+Archivos analizados:
+  proyecto/backend/prisma/seed.ts
+  proyecto/backend/src/app.ts
+  proyecto/backend/src/env.ts
+  proyecto/backend/src/errors.ts
+  proyecto/backend/src/logger.ts
+  proyecto/backend/src/modules/alerts/alerts.routes.ts
+  proyecto/backend/src/modules/auth/auth.routes.ts
+  proyecto/backend/src/modules/auth/auth.service.ts
+  proyecto/backend/src/modules/categories/categories.routes.ts
+  proyecto/backend/src/modules/dashboard/dashboard.routes.ts
+  proyecto/backend/src/modules/insumos/insumos.routes.ts
+  proyecto/backend/src/modules/products/products.routes.ts
+  proyecto/backend/src/modules/purchases/purchases.routes.ts
+  proyecto/backend/src/modules/recipes/recipes.routes.ts
+  proyecto/backend/src/modules/sales/sales.routes.ts
+  proyecto/backend/src/modules/suppliers/suppliers.routes.ts
+  proyecto/backend/src/modules/uploads/uploads.routes.ts
+  proyecto/backend/src/modules/users/users.routes.ts
+  proyecto/backend/src/plugins/auth.ts
+  proyecto/backend/src/plugins/security.ts
+  proyecto/backend/src/prisma.ts
+  proyecto/backend/src/schemas/common.ts
+  proyecto/backend/src/server.ts
+  proyecto/backend/src/utils/file-signature.ts

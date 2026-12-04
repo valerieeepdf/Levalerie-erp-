@@ -1,0 +1,49 @@
+rules_version = '2';
+
+// Pr9 — Reglas de Cloud Firestore del teléfono de producción de Levalerie.
+// Firestore NO queda abierto: solo el personal autenticado en Firebase Auth con
+// un correo de Levalerie puede leer y escribir, y el servidor vuelve a validar
+// los datos aunque alguien se salte la validación de la app.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function esPersonal() {
+      return request.auth != null
+        && request.auth.token.email is string
+        && request.auth.token.email.matches('.*@levalerie[.]test$');
+    }
+
+    function datosValidos(d) {
+      return d.keys().hasAll(['equipo', 'descripcion', 'prioridad', 'estado', 'reportadoPor'])
+        && d.keys().hasOnly(['equipo', 'descripcion', 'prioridad', 'estado', 'reportadoPor', 'fecha', 'actualizado'])
+        && d.equipo is string && d.equipo.size() > 0 && d.equipo.size() <= 60
+        && d.descripcion is string && d.descripcion.size() >= 5 && d.descripcion.size() <= 500
+        && d.prioridad in ['Baja', 'Media', 'Alta']
+        && d.estado in ['Abierto', 'En revisión', 'Resuelto'];
+    }
+
+    match /reportes/{id} {
+      allow read: if esPersonal();
+
+      // «create» solo aplica si el documento NO existe: un ID repetido se
+      // trataría como «update» y tendría que cumplir esa otra regla.
+      allow create: if esPersonal()
+        && id.matches('REP[0-9]{3,6}')
+        && datosValidos(request.resource.data)
+        && request.resource.data.reportadoPor == request.auth.token.email;
+
+      // Al actualizar no se puede cambiar el equipo ni quién lo reportó.
+      allow update: if esPersonal()
+        && datosValidos(request.resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['prioridad', 'estado', 'descripcion', 'actualizado']);
+
+      allow delete: if esPersonal();
+    }
+
+    // Todo lo demás está cerrado.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

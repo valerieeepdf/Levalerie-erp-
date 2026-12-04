@@ -10,7 +10,8 @@
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:seed": "tsx prisma/seed.ts",
-    "prisma:studio": "prisma studio"
+    "prisma:studio": "prisma studio",
+    "test:integracion": "node --import tsx --test --test-reporter=spec \"test/**/*.test.ts\""
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

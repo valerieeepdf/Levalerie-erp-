@@ -1,0 +1,27 @@
+rules:
+  - id: prisma-raw-unsafe
+    message: Consulta SQL sin parámetros con $queryRawUnsafe/$executeRawUnsafe (riesgo de inyección SQL, CWE-89)
+    severity: ERROR
+    languages: [typescript]
+    pattern-either:
+      - pattern: $X.$queryRawUnsafe(...)
+      - pattern: $X.$executeRawUnsafe(...)
+  - id: prisma-raw-template
+    message: Consulta SQL cruda con $queryRaw/$executeRaw; revisar que solo use valores parametrizados
+    severity: INFO
+    languages: [typescript]
+    pattern-either:
+      - pattern: $X.$queryRaw`...`
+      - pattern: $X.$executeRaw`...`
+  - id: sql-concatenado
+    message: Texto SQL armado con concatenación o interpolación (posible inyección SQL)
+    severity: WARNING
+    languages: [typescript]
+    pattern-either:
+      - pattern: |
+          "$SQL" + $Y
+      - pattern: |
+          `$SQL ${$Y}`
+    metavariable-regex:
+      metavariable: $SQL
+      regex: (?i)\b(select|insert|update|delete)\b.*\b(from|into|set|where)\b

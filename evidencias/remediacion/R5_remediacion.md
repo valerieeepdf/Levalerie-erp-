@@ -144,7 +144,7 @@ diseño documentada en el propio código).
 
 ### Reescaneo
 
-ZAP baseline re-ejecutado contra `/health`: `evidencias/remediacion/zap-rescan-console.log`
+ZAP baseline re-ejecutado contra `/health`: `evidencias/remediacion/zap-rescan/zap-rescan-report.md`
 y `evidencias/remediacion/zap-rescan/zap-rescan-report.json`. La alerta
 `Storable and Cacheable Content` desaparece; en su lugar ZAP reporta
 `Non-Storable Content` [10049] — la variante **informativa** del mismo

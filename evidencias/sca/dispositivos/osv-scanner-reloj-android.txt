@@ -1,0 +1,5 @@
+Starting filesystem walk for root: /
+Scanned /osv/gradle.lockfile file and found 109 packages
+End status: 0 dirs visited, 1 inodes visited, 1 Extract calls, 5.966784ms elapsed, 5.966995ms wall time
+
+No issues found

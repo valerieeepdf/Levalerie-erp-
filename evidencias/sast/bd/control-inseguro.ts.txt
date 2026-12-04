@@ -1,0 +1,5 @@
+// Control negativo: código inseguro a propósito para comprobar que las reglas lo detectan.
+export async function buscar(prisma: any, nombre: string) {
+  await prisma.$queryRawUnsafe("SELECT * FROM \"Product\" WHERE name = '" + nombre + "'");
+  return prisma.$executeRawUnsafe(`DELETE FROM "Sale" WHERE id = '${nombre}'`);
+}

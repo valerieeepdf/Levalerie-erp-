@@ -2,7 +2,8 @@
 
 **Proyecto auditado:** Levalerie ERP (backend Fastify + Prisma, frontend Angular, PostgreSQL)
 **Rama:** `evaluacion-2-remedial`
-**Fecha:** 19 de agosto de 2026
+**Fecha:** 19 de agosto de 2026 (versión 1.0) · 4 de diciembre de 2026 (versión 2.0)
+**Versión:** 2.0 — se agrega la ampliación a reloj, teléfono y base de datos y se corrige el hash del commit de R5.
 
 ---
 
@@ -12,7 +13,9 @@ Esta auditoría cubre el ciclo completo exigido por la remedial —
 comprender → modelar → analizar → identificar → corregir → probar →
 documentar → explicar — aplicado sobre **Levalerie**, un ERP real para
 panadería (login, categorías, insumos, productos y punto de venta,
-construido con Angular 21 + Fastify 5 + Prisma + PostgreSQL).
+construido con Angular 21 + Fastify 5 + Prisma + PostgreSQL). En la versión 2.0
+la auditoría se amplió al reloj (Wear OS), al teléfono de producción (Android)
+y a la base de datos (sección «Ampliación»).
 
 Se modeló el sistema con STRIDE (6 amenazas, 2 priorizadas), se ejecutaron
 herramientas reales de SAST (Semgrep, SonarQube), DAST (OWASP ZAP) y SCA
@@ -308,7 +311,7 @@ se benefician de caching normal).
 
 **Reescaneo:** ZAP re-ejecutado contra `/health` — la alerta desaparece;
 en su lugar reporta `Non-Storable Content` (variante informativa que
-confirma el comportamiento correcto, `evidencias/remediacion/zap-rescan-console.log`).
+confirma el comportamiento correcto, `evidencias/remediacion/zap-rescan/zap-rescan-report.md`).
 
 ## Pruebas (detalle en `evidencias/pruebas/`)
 
@@ -319,7 +322,7 @@ confirma el comportamiento correcto, `evidencias/remediacion/zap-rescan-console.
 
 ## Commits
 
-`f66eeed79f4b99c9609502ec065bdf85c46d22ce` — ver
+`99a34f545d1e79c142d23cb6ea50727d102e0b48` — ver
 `evidencias/remediacion/commits.txt` para el mensaje completo.
 
 ---
@@ -328,8 +331,112 @@ confirma el comportamiento correcto, `evidencias/remediacion/zap-rescan-console.
 
 | Hallazgo | Corrección (archivo) | Commit | Prueba | Evidencia |
 | --- | --- | --- | --- | --- |
-| H-01 | `utils/file-signature.ts` (nuevo), `uploads.routes.ts` | `f66eeed` | P1/P2/P3 + reversión | `evidencias/remediacion/H-01-antes.txt`, `H-01-despues.txt`, `evidencias/pruebas/H-01-P1-P2-P3.txt`, `H-01-reversion.txt` |
-| H-02 | `app.ts` (hook `onSend`) | `f66eeed` | P1/P2/P3 | `evidencias/dast/zap-workdir2/`, `evidencias/remediacion/H-02-despues.txt`, `evidencias/pruebas/H-02-P1-P2-P3.txt`, `evidencias/remediacion/zap-rescan-console.log` |
+| H-01 | `utils/file-signature.ts` (nuevo), `uploads.routes.ts` | `99a34f5` | P1/P2/P3 + reversión | `evidencias/remediacion/H-01-antes.txt`, `H-01-despues.txt`, `evidencias/pruebas/H-01-P1-P2-P3.txt`, `H-01-reversion.txt` |
+| H-02 | `app.ts` (hook `onSend`) | `99a34f5` | P1/P2/P3 | `evidencias/dast/zap-workdir2/`, `evidencias/remediacion/H-02-despues.txt`, `evidencias/pruebas/H-02-P1-P2-P3.txt`, `evidencias/remediacion/zap-rescan/zap-rescan-report.md` |
+
+---
+
+# Ampliación (4 de diciembre de 2026): reloj, teléfono y base de datos
+
+## Motivo y alcance
+
+La versión 1.0 de este reporte auditó la ruta web: Angular → Fastify →
+PostgreSQL. El proyecto también tiene dos clientes móviles, que consumen la
+misma API y la misma base de datos:
+
+- la app del **reloj** (Flutter, Wear OS), que avisa al panadero del stock
+  crítico;
+- la app del **teléfono de producción** (Kotlin y Jetpack Compose), que
+  controla la producción y registra fallas en Cloud Firestore.
+
+Se aplicó la misma metodología (STRIDE, SAST, DAST, SCA, hardening y
+corrección) a los dos clientes y a la base de datos como componente propio.
+Así ningún cliente queda sin revisar.
+
+## Cobertura por cliente
+
+| Técnica | Web (Angular + API) | Reloj | Teléfono | Base de datos |
+| --- | --- | --- | --- | --- |
+| STRIDE | T-01 a T-06 | T-07, T-08, T-13, T-14, T-17 | T-10, T-11, T-14, T-16, T-20 | T-09, T-12, T-15, T-18, T-19 |
+| SAST | SonarQube + Semgrep | Semgrep + `flutter analyze` | Semgrep (1 falso positivo justificado, H-10) | Semgrep con reglas de inyección SQL y control negativo (H-16) |
+| DAST | OWASP ZAP | OWASP MASTG, 5 pruebas | OWASP MASTG, 7 pruebas, incluida la intercepción con ZAP (H-14) | 6 ataques al servidor y por la API (H-16) |
+| SCA | `npm audit` | OSV-Scanner: limpio | OSV-Scanner: 2 altas (H-08, H-09) | OSV-Scanner a la imagen de PostgreSQL (H-15) |
+| Hardening | Cabeceras, secretos, logging, CORS, rate limit | Sin respaldo, registros sin datos, solo HTTPS, token cifrado | Sin respaldo, registros sin datos, solo HTTPS, token en memoria | Mínimo privilegio, 20 reglas CHECK, TLS obligatorio, respaldos probados |
+| Corrección | H-01, H-02 | H-13 | H-08, H-09 | H-11, H-12, H-15 |
+
+El DFD ampliado, con los límites de confianza TB4 a TB7, y las amenazas
+T-07 a T-20 están en `evidencias/stride/R2_stride_dispositivos_bd.md`. La
+matriz completa (H-01 a H-16) está en `evidencias/R3_matriz_integrada.md`.
+
+## Justificación de las herramientas DAST
+
+- **Reloj y teléfono.** OWASP ZAP no aplica como escáner: analiza páginas y
+  formularios web, y las apps no los tienen. Lo que exponen por red es la
+  misma API ya analizada con ZAP. Por eso se aplicaron las pruebas dinámicas
+  de la guía **OWASP MASTG** sobre las apps en ejecución:
+  - componentes exportados;
+  - almacenamiento local;
+  - respaldo;
+  - registros (logcat);
+  - conexiones de red;
+  - intercepción (MITM);
+  - sesión.
+
+  En la prueba de intercepción, ZAP se usó como proxy entre el teléfono y el
+  servidor.
+- **Base de datos.** ZAP no habla el protocolo de PostgreSQL. Se atacó el
+  servidor de Neon con la conexión de la aplicación (`levalerie_app`), para
+  simular el robo de esa credencial, y a través de la API, que es la única
+  puerta pública.
+
+## Resultados principales
+
+| ID | Cliente | Herramienta | Hallazgo | Severidad | Estado |
+| --- | --- | --- | --- | --- | --- |
+| H-08 | Teléfono | OSV-Scanner | `guava` 32.1.3 (GHSA-xxph-c9ww-hj94), dependencia transitiva de Firebase | Alta (8.2) | Corregido: `constraints` de Gradle → 33.7.2. El reescaneo sale limpio |
+| H-09 | Teléfono | OSV-Scanner | `protobuf-javalite` 3.25.1 (GHSA-735f-pc8j-v9w8) | Alta (8.7) | Corregido: → 3.25.5. El reescaneo sale limpio |
+| H-11 | Base de datos | STRIDE (T-09) | Sin reglas de integridad: proveedor duplicable (DEF-01), stock negativo con ventas simultáneas | Media | Corregido: migración `20261204120000_integridad` |
+| H-12 | Base de datos | STRIDE (T-12, T-19) | La API usaba al dueño de la base y podía borrar la bitácora o crear tablas | Media | Corregido: usuario `levalerie_app` con mínimo privilegio |
+| H-13 | Reloj | Revisión manual | Respaldo automático activo y registros con el contenido de los comandos | Baja | Corregido |
+| H-14 | Teléfono | DAST móvil (DM-02) | El SDK de Firebase Auth guarda su sesión en el almacenamiento privado de la app | Baja | Aceptado y justificado |
+| H-15 | Base de datos (local) | OSV-Scanner | Imagen `postgres:16-alpine` desactualizada: 127 vulnerabilidades (3 críticas) | Alta | Corregido: imagen actualizada. Quedan 87, ninguna crítica, todas en la imagen oficial |
+| H-16 | Base de datos | Semgrep + DAST | Sin inyección SQL: 0 hallazgos (el control negativo sí detecta 3); 6 de 6 ataques rechazados | — | Resultado limpio verificado |
+
+**DAST móvil:** 12 de 12 pruebas sin fallas, con 1 hallazgo bajo aceptado.
+
+- En la prueba de intercepción, el teléfono rechazó el certificado de ZAP:
+  ZAP registró `certificate_unknown` y la contraseña nunca le llegó.
+- La primera ejecución dio 4 falsos positivos. El análisis mostró que dos
+  venían de la propia prueba: `adbd` registraba el comando que escribe la
+  contraseña, y la palabra «Bearer» aparecía dentro del código compilado. Las
+  otras dos eran fallas del script. Están documentados en
+  `evidencias/dast/dispositivos/R3_dast_dispositivos.md`.
+
+**DAST de la base de datos:** 6 de 6.
+
+- Se rechaza la conexión sin TLS.
+- Las credenciales inválidas dan el mismo error exista o no el usuario.
+- 14 intentos de escalamiento quedan bloqueados o sin efecto: borrar la
+  bitácora, modificar ventas, `DROP`/`CREATE`, crear usuarios, tomar el rol
+  del dueño, `COPY … TO PROGRAM` y otros.
+- 5 escrituras inválidas son rechazadas por las reglas CHECK.
+- Las inyecciones SQL por la API se tratan como texto. Se probaron dos
+  veces: detrás de Cloudflare y sin firewall.
+
+## Evidencias de la ampliación
+
+| Área | Evidencia |
+| --- | --- |
+| STRIDE | `evidencias/stride/R2_stride_dispositivos_bd.md` |
+| SAST | `evidencias/sast/dispositivos/`, `evidencias/sast/bd/` |
+| DAST | `evidencias/dast/dispositivos/` (script `dast_dispositivos.py`, resultado y capturas), `evidencias/dast/bd/` (script `dast_bd.cjs` y resultado) |
+| SCA | `evidencias/sca/dispositivos/`, `evidencias/sca/bd/` |
+| Hardening | `evidencias/hardening/R4_hardening_bd.md`, `bd-prueba-restauracion.txt` |
+| Pruebas | `evidencias/pruebas/bd-integracion-y-permisos.txt` (11 de 11 pruebas de integración, incluidas 5 de permisos) |
+
+Con esta ampliación queda atendida la limitación T-03 de la versión 1.0
+(integridad de la bitácora). El usuario de la aplicación solo puede insertar
+en `AuditLog`: no puede modificarla ni borrarla (BD-03).
 
 ---
 
@@ -344,9 +451,10 @@ herramienta automatizada detectó por sí sola, ambos corregidos y
 verificados con evidencia reproducible.
 
 **Limitaciones.** El DAST fue un baseline pasivo sin cobertura completa de
-rutas (API REST sin spidering efectivo); T-03 (integridad del AuditLog) y
-T-05 (rate limiting diferenciado en búsquedas) quedan documentadas como
-mejoras de defensa en profundidad pendientes, no como vulnerabilidades
+rutas (API REST sin spidering efectivo); T-03 (integridad del AuditLog) se atendió en la versión 2.0
+(usuario de base de datos sin permiso de modificar la bitácora) y
+T-05 (rate limiting diferenciado en búsquedas) queda documentada como
+mejora de defensa en profundidad pendiente, no como vulnerabilidades
 explotadas; no se ejecutó IAST ni pruebas de penetración manuales más
 allá de las necesarias para demostrar H-01/H-02.
 

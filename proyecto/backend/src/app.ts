@@ -1,4 +1,4 @@
-import Fastify from "fastify";
+import Fastify, { type FastifyError } from "fastify";
 import fastifyStatic from "@fastify/static";
 import { env } from "./env.js";
 import { loggerOptions } from "./logger.js";
@@ -11,6 +11,11 @@ import { suppliersRoutes } from "./modules/suppliers/suppliers.routes.js";
 import { insumosRoutes } from "./modules/insumos/insumos.routes.js";
 import { productsRoutes } from "./modules/products/products.routes.js";
 import { salesRoutes } from "./modules/sales/sales.routes.js";
+import { recipesRoutes } from "./modules/recipes/recipes.routes.js";
+import { purchasesRoutes } from "./modules/purchases/purchases.routes.js";
+import { usersRoutes } from "./modules/users/users.routes.js";
+import { dashboardRoutes } from "./modules/dashboard/dashboard.routes.js";
+import { alertsRoutes } from "./modules/alerts/alerts.routes.js";
 import { uploadsRoutes, UPLOADS_DIR, ensureUploadsDir } from "./modules/uploads/uploads.routes.js";
 
 export async function buildApp() {
@@ -19,7 +24,7 @@ export async function buildApp() {
     // No exponer el header "X-Powered-By"-like banner de Fastify de más de
     // lo necesario; trustProxy solo si hay un proxy real delante (ajustar en
     // despliegue detrás de nginx/load balancer).
-    trustProxy: false,
+    trustProxy: env.trustProxy,
   });
 
   // SEC23: manejo centralizado de errores. Se registra ANTES que cualquier
@@ -34,7 +39,7 @@ export async function buildApp() {
   // (p.ej. `return reply.code(x).send(y)`) provoca un doble envío que hace
   // que Fastify caiga a su propio serializador de error por defecto,
   // perdiendo el formato personalizado.
-  app.setErrorHandler((error, request, reply) => {
+  app.setErrorHandler((error: FastifyError, request, reply) => {
     if (error instanceof HttpError) {
       reply.code(error.statusCode);
       return {
@@ -51,6 +56,20 @@ export async function buildApp() {
         code: "VALIDATION_ERROR",
         message: "Los datos enviados no son válidos.",
       };
+    }
+
+    // Reglas de la propia base de datos (migración 20261204120000_integridad).
+    // Normalmente la API ya validó antes; esto cubre lo que solo la BD
+    // detecta, como dos peticiones al mismo tiempo.
+    const codigoBd = (error as { code?: string }).code;
+    if (codigoBd === "P2002") {
+      reply.code(409);
+      return { statusCode: 409, code: "CONFLICT", message: "Ya existe un registro con ese nombre." };
+    }
+    if (codigoBd === "P2004" || /check constraint|23514/i.test(error.message)) {
+      request.log.warn({ err: error }, "Regla de integridad de la BD");
+      reply.code(409);
+      return { statusCode: 409, code: "CONFLICT", message: "La operación dejaría datos inconsistentes (por ejemplo, stock negativo)." };
     }
 
     if ((error as { statusCode?: number }).statusCode) {
@@ -87,6 +106,12 @@ export async function buildApp() {
     if (!request.url.startsWith("/uploads/products/")) {
       reply.header("Cache-Control", "no-store, max-age=0");
       reply.header("Pragma", "no-cache");
+    } else {
+      // Helmet pone `Cross-Origin-Resource-Policy: same-origin` en todo, lo
+      // que impide al frontend (otro origen: :4200 vs :3000) mostrar las
+      // imágenes de producto. Solo para ellas se relaja a `same-site`: el
+      // frontend del mismo sitio puede cargarlas, sitios externos no.
+      reply.header("Cross-Origin-Resource-Policy", "same-site");
     }
     return payload;
   });
@@ -112,6 +137,11 @@ export async function buildApp() {
   await app.register(insumosRoutes);
   await app.register(productsRoutes);
   await app.register(salesRoutes);
+  await app.register(recipesRoutes);
+  await app.register(purchasesRoutes);
+  await app.register(usersRoutes);
+  await app.register(dashboardRoutes);
+  await app.register(alertsRoutes);
   await app.register(uploadsRoutes);
 
   return app;

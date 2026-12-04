@@ -5,13 +5,25 @@ import { PrismaClient } from "@prisma/client";
 const prisma = new PrismaClient();
 const SALT_ROUNDS = 12;
 
+/**
+ * Pr 11-12 (V-07): las contraseñas de las cuentas de prueba ya no están en el
+ * código; se leen de backend/.env (SEED_PW_ADMIN, SEED_PW_INVENTARIO, SEED_PW_CAJERO).
+ */
+function seedPassword(variable: string): string {
+  const valor = process.env[variable];
+  if (!valor || valor.length < 8) {
+    throw new Error(`Falta ${variable} en backend/.env (mínimo 8 caracteres). Ver .env.example.`);
+  }
+  return valor;
+}
+
 async function main() {
   console.log("Sembrando datos de desarrollo para Levalerie...");
 
   const users = [
-    { email: "admin@levalerie.test", name: "Admin Levalerie", role: "ADMIN" as const, password: "Admin123!" },
-    { email: "inventario@levalerie.test", name: "Encargado de Inventario", role: "INVENTARIO" as const, password: "Inventario123!" },
-    { email: "cajero@levalerie.test", name: "Cajero Principal", role: "CAJERO" as const, password: "Cajero123!" },
+    { email: "admin@levalerie.test", name: "Admin Levalerie", role: "ADMIN" as const, password: seedPassword("SEED_PW_ADMIN") },
+    { email: "inventario@levalerie.test", name: "Encargado de Inventario", role: "INVENTARIO" as const, password: seedPassword("SEED_PW_INVENTARIO") },
+    { email: "cajero@levalerie.test", name: "Cajero Principal", role: "CAJERO" as const, password: seedPassword("SEED_PW_CAJERO") },
   ];
 
   for (const u of users) {
@@ -69,7 +81,8 @@ async function main() {
   });
 
   console.log("Listo. Usuarios de prueba:");
-  for (const u of users) console.log(`  - ${u.role}: ${u.email} / ${u.password}`);
+  // Las contraseñas no se imprimen: están en backend/.env (SEED_PW_*).
+  for (const u of users) console.log(`  - ${u.role}: ${u.email}`);
   console.log(`Insumo de ejemplo: ${insumo.name} (proveedor: ${supplier.name})`);
 }
 

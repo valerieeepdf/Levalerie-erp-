@@ -1,0 +1,7 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp" android:height="48dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#5B7FA6" android:pathData="M12,2a10,10 0,1 0,0.01 0z"/>
+    <!-- Hogaza de pan estilizada. -->
+    <path android:fillColor="#FFFFFF" android:pathData="M6,15C6,11.1 8.7,8 12,8s6,3.1 6,7v1H6V15z"/>
+    <path android:fillColor="#5B7FA6" android:pathData="M9.2,11.2l1.2,0.4 -0.6,2 -1.2,-0.4zM11.4,10.4h1.2v2.2h-1.2zM14.8,11.2l-1.2,0.4 0.6,2 1.2,-0.4z"/>
+</vector>
