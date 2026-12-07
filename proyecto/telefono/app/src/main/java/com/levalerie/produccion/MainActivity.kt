@@ -4,6 +4,9 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -12,6 +15,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
@@ -36,9 +42,6 @@ import androidx.compose.material3.TabRow
 import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.withStyle
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.lightColorScheme
@@ -56,6 +59,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
@@ -94,19 +100,32 @@ private object Colores {
     val ok = Color(0xFF2E7D32) // --color-success
     val aviso = Color(0xFFB8860B) // --color-warning
     val error = Color(0xFFC0392B) // --color-danger
-    val estrella = Color(0xFFFFB199) // estrella del logotipo sobre azul
-    val estrellaClara = Color(0xFFD17A5A) // estrella del logotipo sobre fondo claro
 }
 
-/** Marca «le valerie✦» como en la web. */
+/**
+ * Responsivo: en pantallas anchas (tableta, teléfono horizontal) el contenido
+ * no se estira de orilla a orilla; se queda en una columna centrada de hasta
+ * 600 dp, y en teléfonos normales ocupa todo el ancho.
+ */
+private fun Modifier.anchoContenido(max: Int = 600) =
+    fillMaxWidth().wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = max.dp)
+
+/**
+ * Logotipo «le valerie» (letra manuscrita del logo oficial). [blanco] para la
+ * barra azul; café para los fondos claros.
+ *
+ * Responsivo: ocupa una [fraccion] del ancho disponible y la altura sale de la
+ * proporción del logo (ContentScale.Fit), con un tope [anchoMaximo] para que en
+ * tabletas o en horizontal no crezca de más.
+ */
 @Composable
-private fun Marca(color: Color, estrella: Color, tam: Int) {
-    Text(
-        buildAnnotatedString {
-            append("le valerie")
-            withStyle(SpanStyle(color = estrella)) { append("✦") }
-        },
-        color = color, fontSize = tam.sp, fontWeight = FontWeight.Bold,
+private fun Marca(blanco: Boolean, fraccion: Float, anchoMaximo: Int) {
+    Image(
+        painter = painterResource(if (blanco) R.drawable.logo_blanco else R.drawable.logo_oscuro),
+        contentDescription = "le valerie",
+        contentScale = ContentScale.Fit,
+        alignment = Alignment.CenterStart,
+        modifier = Modifier.fillMaxWidth(fraccion).widthIn(max = anchoMaximo.dp),
     )
 }
 
@@ -345,13 +364,17 @@ class MainActivity : ComponentActivity(), MessageClient.OnMessageReceivedListene
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
-                    Marca(Color.White, Colores.estrella, 22)
-                    Text("Producción · ${sesion.value.orEmpty()}", color = Colores.azulClaro, fontSize = 13.sp)
+                    Marca(blanco = true, fraccion = 0.62f, anchoMaximo = 180)
+                    Text(
+                        "Producción · ${sesion.value.orEmpty()}", color = Colores.azulClaro, fontSize = 13.sp,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
                 }
+                Spacer(Modifier.width(8.dp))
                 OutlinedButton(
                     onClick = ::cerrarSesion,
                     border = BorderStroke(1.dp, Color.White.copy(alpha = 0.6f)),
-                ) { Text("Cerrar sesión", color = Color.White) }
+                ) { Text("Salir", color = Color.White, maxLines = 1) }
             }
             // Pestañas en el azul del menú de la web; la activa se marca en blanco.
             TabRow(
@@ -362,9 +385,11 @@ class MainActivity : ComponentActivity(), MessageClient.OnMessageReceivedListene
                     TabRowDefaults.SecondaryIndicator(Modifier.tabIndicatorOffset(pos[pestana]), height = 3.dp, color = Color.White)
                 },
             ) {
-                Tab(selected = pestana == 0, onClick = { pestana = 0 }, text = { Text("Producción") })
-                Tab(selected = pestana == 1, onClick = { pestana = 1 }, text = { Text("Historial") })
-                Tab(selected = pestana == 2, onClick = { pestana = 2 }, text = { Text("Reportes") })
+                // Una sola línea: con letra grande se reduce con «…» en vez de
+                // partir la palabra en dos renglones.
+                Tab(selected = pestana == 0, onClick = { pestana = 0 }, text = { Text("Producción", maxLines = 1, overflow = TextOverflow.Ellipsis) })
+                Tab(selected = pestana == 1, onClick = { pestana = 1 }, text = { Text("Historial", maxLines = 1, overflow = TextOverflow.Ellipsis) })
+                Tab(selected = pestana == 2, onClick = { pestana = 2 }, text = { Text("Reportes", maxLines = 1, overflow = TextOverflow.Ellipsis) })
             }
             when (pestana) {
                 0 -> PestanaProduccion()
@@ -378,7 +403,7 @@ class MainActivity : ComponentActivity(), MessageClient.OnMessageReceivedListene
     private fun PestanaProduccion() {
         val receta = seleccionada.value
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).anchoContenido().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             EstadoReloj(reloj.value, responde.value)
@@ -414,8 +439,8 @@ class MainActivity : ComponentActivity(), MessageClient.OnMessageReceivedListene
             BotonComando("Pausar producción", Colores.aviso) { enviarComando(Protocolo.PAUSAR) }
             BotonComando("Finalizar producción", Colores.error) { enviarComando(Protocolo.FINALIZAR) }
             // Demuestra la validación del reloj: este comando no existe y el reloj lo rechaza.
-            OutlinedButton(onClick = { enviarComando("REINICIAR") }, modifier = Modifier.fillMaxWidth()) {
-                Text("Enviar comando no reconocido")
+            OutlinedButton(onClick = { enviarComando("REINICIAR") }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Text("Enviar comando no reconocido", textAlign = TextAlign.Center)
             }
 
             resultado.value?.let { TarjetaResultado(it) }
@@ -434,7 +459,7 @@ class MainActivity : ComponentActivity(), MessageClient.OnMessageReceivedListene
         val recepciones by Recepcion.ultimos.collectAsState()
 
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).anchoContenido().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             recepciones.firstOrNull()?.let { TarjetaRecepcion(it) }
@@ -470,15 +495,19 @@ class MainActivity : ComponentActivity(), MessageClient.OnMessageReceivedListene
 private fun PantallaLogin(cargando: Boolean, error: String?, onEntrar: (String, String) -> Unit) {
     var email by remember { mutableStateOf("inventario@levalerie.test") }
     var password by remember { mutableStateOf("") }
+    var verPassword by remember { mutableStateOf(false) }
     // Mismo fondo que el inicio de sesión de la web: degradado azul claro → gris.
+    // Responsivo: el formulario se centra con un ancho máximo de 480 dp, así
+    // no se estira en tabletas ni con el teléfono en horizontal.
     Column(
         Modifier.fillMaxSize()
             .background(Brush.linearGradient(listOf(Colores.azulClaro, Colores.fondo)))
-            .systemBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(24.dp),
+            .systemBarsPadding().imePadding().verticalScroll(rememberScrollState())
+            .anchoContenido(max = 480).padding(horizontal = 24.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Spacer(Modifier.height(40.dp))
-        Marca(Colores.azul, Colores.estrellaClara, 32)
+        Spacer(Modifier.height(24.dp))
+        Marca(blanco = false, fraccion = 0.75f, anchoMaximo = 320)
         Text("Teléfono de producción", fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = Colores.texto)
         Text(
             "Controla la producción de recetas en el reloj del panadero y recibe los registros de piezas producidas.",
@@ -490,14 +519,21 @@ private fun PantallaLogin(cargando: Boolean, error: String?, onEntrar: (String, 
         )
         OutlinedTextField(
             value = password, onValueChange = { password = it }, label = { Text("Contraseña") }, singleLine = true,
-            visualTransformation = PasswordVisualTransformation(),
+            // Punto normal de Android (•); «●» se veía enorme en el teléfono.
+            // El botón «Ver» permite revisar lo escrito.
+            visualTransformation = if (verPassword) VisualTransformation.None else PasswordVisualTransformation(),
+            trailingIcon = {
+                TextButton(onClick = { verPassword = !verPassword }) {
+                    Text(if (verPassword) "Ocultar" else "Ver", fontSize = 13.sp)
+                }
+            },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), modifier = Modifier.fillMaxWidth(),
         )
         error?.let { Text(it, color = Colores.error) }
         Button(
             onClick = { onEntrar(email, password) },
             enabled = !cargando && email.isNotBlank() && password.length >= 8,
-            modifier = Modifier.fillMaxWidth().height(50.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
         ) {
             if (cargando) CircularProgressIndicator(Modifier.size(20.dp), color = Color.White, strokeWidth = 2.dp)
             else Text("Iniciar sesión")
@@ -532,11 +568,13 @@ private fun EstadoReloj(reloj: Node?, responde: Boolean) {
 
 @Composable
 private fun BotonComando(texto: String, color: Color, onClick: () -> Unit) {
+    // Alto mínimo en lugar de fijo: con letra grande el botón crece en vez de
+    // cortar el texto.
     Button(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth().height(52.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
         colors = ButtonDefaults.buttonColors(containerColor = color),
-    ) { Text(texto, fontSize = 16.sp) }
+    ) { Text(texto, fontSize = 16.sp, textAlign = TextAlign.Center) }
 }
 
 @Composable

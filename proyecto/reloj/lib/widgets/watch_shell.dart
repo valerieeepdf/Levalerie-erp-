@@ -38,7 +38,9 @@ class WatchShell extends StatelessWidget {
   /// centro, en relojes chicos (~190 dp) y grandes (~240 dp) por igual.
   static EdgeInsets listPadding(BuildContext context) {
     final s = MediaQuery.sizeOf(context).shortestSide;
-    return EdgeInsets.only(top: s * 0.13, bottom: s * 0.32);
+    // Abajo 0.40: con 0.32 el último botón no alcanzaba a subir por encima
+    // de la zona que se desvanece y quedaba cortado (p.ej. «Entrar»).
+    return EdgeInsets.only(top: s * 0.13, bottom: s * 0.40);
   }
 
   /// Margen interior para pantallas redondas: el cuadrado inscrito en un

@@ -5,6 +5,10 @@
 // ajv-formats.
 export const EMAIL_PATTERN = String.raw`^[^\s@]+@[^\s@]+\.[^\s@]+$`;
 
+// Teléfono en formato internacional E.164: «+» y de 8 a 15 dígitos
+// (p. ej. +525512345678). Es el formato en que Firebase devuelve el número.
+export const PHONE_PATTERN = String.raw`^\+[1-9]\d{7,14}$`;
+
 export const errorResponseSchema = {
   type: "object",
   properties: {

@@ -2,10 +2,14 @@ package com.levalerie.produccion.reportes
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -22,6 +26,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -42,6 +47,7 @@ private val ROJO = Color(0xFFC0392B)
  * Pr9 — Pestaña «Reportes» del teléfono de producción: fallas de equipo en Firestore.
  * [usuarioFirebase] es el correo con el que se entró a Firebase, o null si no se pudo.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PestanaReportes(repo: ReportesRepositorio, usuarioFirebase: String?, errorFirebase: String?) {
     if (usuarioFirebase == null) {
@@ -72,7 +78,9 @@ fun PestanaReportes(repo: ReportesRepositorio, usuarioFirebase: String?, errorFi
     }
 
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+            .fillMaxWidth().wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = 600.dp)
+            .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         if (lista?.sinConexion == true) {
@@ -83,13 +91,28 @@ fun PestanaReportes(repo: ReportesRepositorio, usuarioFirebase: String?, errorFi
         OutlinedTextField(id, { id = it.uppercase().trim() }, Modifier.fillMaxWidth(), label = { Text("ID (REP001)") }, singleLine = true)
         OutlinedTextField(equipo, { equipo = it }, Modifier.fillMaxWidth(), label = { Text("Equipo") }, singleLine = true)
         OutlinedTextField(descripcion, { descripcion = it }, Modifier.fillMaxWidth(), label = { Text("Descripción de la falla") })
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // FlowRow: si no caben en una fila (pantalla angosta o letra grande),
+        // pasan al siguiente renglón en lugar de cortarse.
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Reporte.PRIORIDADES.forEach { p ->
                 FilterChip(selected = prioridad == p, onClick = { prioridad = p }, label = { Text(p) })
             }
         }
         Button(onClick = {
-            ejecutar { repo.crear(Reporte(id, equipo, descripcion, prioridad, reportadoPor = usuarioFirebase)) }
+            ejecutar {
+                repo.crear(Reporte(id, equipo, descripcion, prioridad, reportadoPor = usuarioFirebase)).also {
+                    // Al guardarse, el formulario se vacía para el siguiente
+                    // reporte. Antes los datos se quedaban y, al tocar Guardar
+                    // otra vez, salía «ID repetido». Si no se guardó, se dejan
+                    // para corregirlos sin volver a escribir todo.
+                    if (it.tipo == ResultadoReporte.Tipo.EXITO) {
+                        id = ""
+                        equipo = ""
+                        descripcion = ""
+                        prioridad = "Media"
+                    }
+                }
+            }
         }, enabled = !trabajando, modifier = Modifier.fillMaxWidth()) {
             Text(if (trabajando) "Guardando…" else "Guardar reporte")
         }
@@ -122,6 +145,7 @@ fun PestanaReportes(repo: ReportesRepositorio, usuarioFirebase: String?, errorFi
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FilaReporte(r: Reporte, onPrioridad: ((String) -> Unit)?, onEliminar: (() -> Unit)?) {
     Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
@@ -134,7 +158,7 @@ private fun FilaReporte(r: Reporte, onPrioridad: ((String) -> Unit)?, onEliminar
             Text("${r.estado} · ${r.reportadoPor}", fontSize = 12.sp, color = TENUE)
             if (r.pendiente) Text("Pendiente de sincronizar con Firebase", fontSize = 12.sp, color = AMBAR)
             if (onPrioridad != null && onEliminar != null) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Reporte.PRIORIDADES.forEach { p ->
                         FilterChip(selected = r.prioridad == p, onClick = { if (r.prioridad != p) onPrioridad(p) }, label = { Text(p, fontSize = 12.sp) })
                     }

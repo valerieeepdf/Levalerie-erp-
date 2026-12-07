@@ -17,11 +17,11 @@ export class UsersService {
     return this.http.get<UsersResponse>(`${API_BASE_URL}/users`);
   }
 
-  create(payload: { name: string; email: string; password: string; role: Role }): Observable<{ user: ManagedUser }> {
+  create(payload: { name: string; email: string; password: string; role: Role; phone?: string }): Observable<{ user: ManagedUser }> {
     return this.http.post<{ user: ManagedUser }>(`${API_BASE_URL}/users`, payload);
   }
 
-  update(id: string, payload: { name: string; role: Role; password?: string }): Observable<{ user: ManagedUser }> {
+  update(id: string, payload: { name: string; role: Role; password?: string; phone: string | null }): Observable<{ user: ManagedUser }> {
     return this.http.put<{ user: ManagedUser }>(`${API_BASE_URL}/users/${id}`, payload);
   }
 

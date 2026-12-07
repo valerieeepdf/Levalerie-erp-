@@ -51,15 +51,30 @@ ThemeData buildWatchTheme() {
       isDense: true,
       filled: true,
       fillColor: LevalerieColors.surfaceHigh,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      // La etiqueta flotante se salía del campo relleno y quedaba encima,
+      // sobre el fondo azul. Ahora el nombre del campo es un texto guía
+      // dentro del campo que desaparece al escribir.
+      floatingLabelBehavior: FloatingLabelBehavior.never,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(22),
         borderSide: BorderSide.none,
+      ),
+      // Borde blanco al escribir, para saber qué campo está activo.
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(22),
+        borderSide: const BorderSide(color: Colors.white, width: 1.5),
+      ),
+      hintStyle: const TextStyle(
+        color: LevalerieColors.textMuted,
+        fontSize: 13,
       ),
       labelStyle: const TextStyle(
         color: LevalerieColors.textMuted,
         fontSize: 13,
       ),
+      prefixIconColor: LevalerieColors.textMuted,
+      suffixIconColor: LevalerieColors.textMuted,
     ),
     cardTheme: const CardThemeData(color: LevalerieColors.surface),
     textButtonTheme: TextButtonThemeData(

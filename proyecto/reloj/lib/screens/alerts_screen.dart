@@ -142,7 +142,7 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        const Marca(size: 15),
+        const Marca(fraccion: 0.42),
         const SizedBox(height: 4),
         AnilloAlertas(total: count, criticas: criticas, cargando: loading),
         const SizedBox(height: 4),

@@ -5,11 +5,13 @@ import {
   createPasswordResetToken,
   issueRefreshToken,
   resetPassword,
+  resetPasswordByPhone,
   revokeRefreshToken,
   rotateRefreshToken,
   signAccessToken,
   verifyCredentials,
 } from "./auth.service.js";
+import { verifiedPhoneFromIdToken } from "./firebase-phone.js";
 
 const REFRESH_COOKIE = "levalerie_refresh";
 
@@ -43,6 +45,19 @@ const resetSchema = {
     additionalProperties: false,
     properties: {
       token: { type: "string", minLength: 10, maxLength: 512 },
+      newPassword: { type: "string", minLength: 8, maxLength: 200 },
+    },
+  },
+};
+
+const resetByPhoneSchema = {
+  body: {
+    type: "object",
+    required: ["idToken", "newPassword"],
+    additionalProperties: false,
+    properties: {
+      // ID token de Firebase que se obtiene al escribir el código del SMS.
+      idToken: { type: "string", minLength: 20, maxLength: 4096 },
       newPassword: { type: "string", minLength: 8, maxLength: 200 },
     },
   },
@@ -132,6 +147,18 @@ export async function authRoutes(app: FastifyInstance) {
     async (request, reply) => {
       const { token, newPassword } = request.body as { token: string; newPassword: string };
       await resetPassword(token, newPassword);
+      return reply.send({ ok: true });
+    },
+  );
+
+  // Recuperar la contraseña con el código enviado por SMS (Firebase Phone Auth).
+  app.post(
+    "/users/reset-password-phone",
+    { schema: resetByPhoneSchema, config: strictAuthRateLimit },
+    async (request, reply) => {
+      const { idToken, newPassword } = request.body as { idToken: string; newPassword: string };
+      const phone = await verifiedPhoneFromIdToken(idToken);
+      await resetPasswordByPhone(phone, newPassword);
       return reply.send({ ok: true });
     },
   );

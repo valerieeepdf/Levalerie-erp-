@@ -64,6 +64,10 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
+  # Logotipo «le valerie» en blanco con fondo transparente (para el fondo azul).
+  assets:
+    - assets/logo_blanco.png
+
   # To add assets to your application, add an assets section, like this:
   # assets:
   #   - images/a_dot_burr.jpeg

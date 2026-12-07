@@ -1,7 +1,7 @@
 import bcrypt from "bcrypt";
 import type { FastifyInstance } from "fastify";
 import { prisma } from "../../prisma.js";
-import { EMAIL_PATTERN, uuidParam } from "../../schemas/common.js";
+import { EMAIL_PATTERN, PHONE_PATTERN, uuidParam } from "../../schemas/common.js";
 import { BCRYPT_SALT_ROUNDS } from "../auth/auth.service.js";
 
 const ROLES = ["ADMIN", "INVENTARIO", "CAJERO"];
@@ -15,6 +15,8 @@ const createUserSchema = {
     email: { type: "string", pattern: EMAIL_PATTERN, maxLength: 200 },
     password: { type: "string", minLength: 8, maxLength: 200 },
     role: { type: "string", enum: ROLES },
+    // Celular para recuperar la contraseña por SMS (opcional).
+    phone: { type: "string", pattern: PHONE_PATTERN },
   },
 };
 
@@ -27,6 +29,8 @@ const updateUserSchema = {
     role: { type: "string", enum: ROLES },
     // Opcional: si viene, el ADMIN restablece la contraseña del usuario.
     password: { type: "string", minLength: 8, maxLength: 200 },
+    // Celular para recuperar la contraseña; null lo quita.
+    phone: { anyOf: [{ type: "string", pattern: PHONE_PATTERN }, { type: "null" }] },
   },
 };
 
@@ -36,6 +40,7 @@ const publicUserSelect = {
   email: true,
   name: true,
   role: true,
+  phone: true,
   active: true,
   lockedUntil: true,
   createdAt: true,
@@ -45,6 +50,16 @@ type Role = "ADMIN" | "INVENTARIO" | "CAJERO";
 
 // Evita dejar el sistema sin ningún ADMIN activo (por cambio de rol o
 // desactivación del último administrador).
+// Un mismo celular no puede quedar en dos cuentas: el SMS no sabría a cuál
+// cambiarle la contraseña.
+async function assertPhoneFree(app: FastifyInstance, phone: string | null | undefined, exceptId?: string) {
+  if (!phone) return;
+  const owner = await prisma.user.findUnique({ where: { phone } });
+  if (owner && owner.id !== exceptId) {
+    throw app.httpErrors.conflict("Ese número ya está registrado en otro usuario.");
+  }
+}
+
 async function assertNotLastAdmin(app: FastifyInstance, userId: string) {
   const otherAdmins = await prisma.user.count({
     where: { role: "ADMIN", active: true, NOT: { id: userId } },
@@ -71,15 +86,16 @@ export async function usersRoutes(app: FastifyInstance) {
   });
 
   app.post("/users", { ...adminOnly, schema: { body: createUserSchema } }, async (request, reply) => {
-    const body = request.body as { name: string; email: string; password: string; role: Role };
+    const body = request.body as { name: string; email: string; password: string; role: Role; phone?: string };
     const email = body.email.toLowerCase();
 
     const existing = await prisma.user.findUnique({ where: { email } });
     if (existing) throw app.httpErrors.conflict("Ya existe un usuario con ese correo.");
+    await assertPhoneFree(app, body.phone);
 
     const passwordHash = await bcrypt.hash(body.password, BCRYPT_SALT_ROUNDS);
     const user = await prisma.user.create({
-      data: { name: body.name, email, role: body.role, passwordHash },
+      data: { name: body.name, email, role: body.role, passwordHash, phone: body.phone ?? null },
       select: publicUserSelect,
     });
     await prisma.auditLog.create({
@@ -99,10 +115,11 @@ export async function usersRoutes(app: FastifyInstance) {
     { ...adminOnly, schema: { params: uuidParam, body: updateUserSchema } },
     async (request, reply) => {
       const { id } = request.params as { id: string };
-      const body = request.body as { name: string; role: Role; password?: string };
+      const body = request.body as { name: string; role: Role; password?: string; phone?: string | null };
 
       const current = await prisma.user.findUnique({ where: { id } });
       if (!current) throw app.httpErrors.notFound("Usuario no encontrado.");
+      await assertPhoneFree(app, body.phone, id);
 
       if (current.role !== body.role) {
         if (id === request.user.sub) {
@@ -116,7 +133,13 @@ export async function usersRoutes(app: FastifyInstance) {
       const user = await prisma.$transaction(async (tx) => {
         const updated = await tx.user.update({
           where: { id },
-          data: { name: body.name, role: body.role, ...(passwordHash ? { passwordHash } : {}) },
+          data: {
+            name: body.name,
+            role: body.role,
+            ...(passwordHash ? { passwordHash } : {}),
+            // Si no viene «phone» se deja como estaba; null lo borra.
+            ...(body.phone !== undefined ? { phone: body.phone } : {}),
+          },
           select: publicUserSelect,
         });
         // Un cambio de rol o contraseña cierra las sesiones abiertas para que

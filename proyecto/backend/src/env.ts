@@ -34,6 +34,11 @@ export const env = {
   // (siempre con Secure) para que el navegador mande la cookie de refresh.
   cookieSameSite: (process.env.COOKIE_SAMESITE ?? "strict") as "strict" | "lax" | "none",
 
+  // Proyecto de Firebase con el que se verifican los códigos SMS de la
+  // recuperación de contraseña (Firebase Phone Auth). Es un dato público
+  // (aparece en la configuración web), no un secreto.
+  firebaseProjectId: process.env.FIREBASE_PROJECT_ID ?? "levalerie-produccion-ddi",
+
   loginMaxAttempts: Number(process.env.LOGIN_MAX_ATTEMPTS ?? 5),
   loginLockoutMinutes: Number(process.env.LOGIN_LOCKOUT_MINUTES ?? 15),
 };

@@ -11,7 +11,7 @@ import { ToastContainerComponent } from "../toast/toast-container.component";
   template: `
     <div class="shell">
       <aside class="sidebar">
-        <div class="brand">le valerie<span>✦</span></div>
+        <img class="brand" src="logo/logo_blanco.png" alt="le valerie" />
         <nav>
           @if (role() === 'ADMIN') {
             <a routerLink="/inicio" routerLinkActive="active">Inicio</a>
@@ -62,14 +62,14 @@ import { ToastContainerComponent } from "../toast/toast-container.component";
         flex-direction: column;
         padding: 1.25rem 1rem;
       }
+      /* Logotipo en blanco sobre el menú azul. Responsivo: ocupa el ancho del
+         menú hasta 170 px y la altura sale de la proporción del logo. */
       .brand {
-        font-size: 1.4rem;
-        font-weight: 700;
+        display: block;
+        width: 100%;
+        max-width: 170px;
+        height: auto;
         margin-bottom: 2rem;
-      }
-      .brand span {
-        color: #ffb199;
-        margin-left: 0.15rem;
       }
       nav {
         display: flex;
@@ -126,7 +126,8 @@ import { ToastContainerComponent } from "../toast/toast-container.component";
         }
         .brand {
           margin-bottom: 0;
-          font-size: 1.2rem;
+          /* Arriba en el teléfono: proporcional al ancho de la pantalla. */
+          width: clamp(110px, 38vw, 150px);
         }
         nav {
           flex-direction: row;

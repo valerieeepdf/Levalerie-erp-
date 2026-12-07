@@ -22,6 +22,9 @@ model User {
   passwordHash         String
   name                 String
   role                 Role      @default(CAJERO)
+  // Celular en formato internacional (+525512345678). Sirve para recuperar la
+  // contraseña con un código por SMS (Firebase Phone Auth). Opcional y único.
+  phone                String?   @unique
   active               Boolean   @default(true)
   failedLoginAttempts  Int       @default(0)
   lockedUntil          DateTime?

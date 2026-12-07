@@ -32,7 +32,8 @@ Basado en `docs/Levalerie_Requerimientos_ERP.pdf`.
 
 ## Alcance funcional actual (MVP)
 
-- **Login** — email/password, JWT, bloqueo por intentos fallidos, recuperación de contraseña.
+- **Login** — email/password, JWT, bloqueo por intentos fallidos, recuperación de contraseña
+  con código por SMS (Firebase Phone Auth; el administrador registra el celular de cada usuario).
 - **Categorías** — CRUD (solo ADMIN).
 - **Proveedores** — CRUD con métricas (total/activos); crear, editar y
   desactivar solo ADMIN, consulta ADMIN/INVENTARIO.
@@ -254,10 +255,14 @@ evaluacion-2-remedial/
 
 ## Limitaciones y pendientes
 
-- El envío real de correos de recuperación de contraseña no está
-  implementado; en desarrollo, el token se devuelve en la respuesta del
-  endpoint para poder probar el flujo sin proveedor de email configurado
-  (nunca ocurre así en producción — ver `auth.routes.ts`).
+- Recuperación de contraseña por SMS: el navegador verifica el código con
+  Firebase Phone Auth y el backend comprueba ese token
+  (`POST /users/reset-password-phone`, ver `firebase-phone.ts`). El proyecto
+  de Firebase está en el plan Spark, que no envía SMS reales; se prueba con
+  el número de prueba configurado en la consola (Authentication → Método de
+  acceso → Teléfono). Para SMS reales hace falta el plan Blaze.
+- La recuperación por correo (`/users/recover-password`) se conserva en la
+  API, pero no hay proveedor de email configurado y la web ya no la usa.
 - En desarrollo local la API se usa por HTTP; en la nube (Render y Firebase
   Hosting) todo el tráfico va por HTTPS.
 - Las apps del reloj y del teléfono se probaron como compilaciones de

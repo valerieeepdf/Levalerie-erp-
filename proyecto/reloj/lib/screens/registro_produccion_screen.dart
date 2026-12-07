@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../services/produccion.dart';
 import '../theme.dart';
 import '../widgets/watch_shell.dart';
+import '../widgets/watch_ui.dart';
 
 /// Pr6, Actividad 2 — El panadero indica cuántas piezas salieron y cuántas se
 /// echaron a perder; el reloj genera un registro con un ID nuevo y lo manda al
@@ -90,25 +91,23 @@ class _RegistroProduccionScreenState extends State<RegistroProduccionScreen> {
             alCambiar: _cambiarMerma,
           ),
           const SizedBox(height: 8),
-          if (_error != null)
-            Text(
-              _error!,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 11,
-                color: LevalerieColors.critical,
-              ),
+          if (_error != null) ...[
+            MensajeError(_error!),
+            const SizedBox(height: 6),
+          ],
+          AnchoReloj(
+            fraccion: 0.72,
+            child: FilledButton.icon(
+              onPressed: _enviando ? null : _enviar,
+              icon: _enviando
+                  ? const SizedBox(
+                      width: 14,
+                      height: 14,
+                      child: CircularProgressIndicator(strokeWidth: 1.5),
+                    )
+                  : const Icon(Icons.send, size: 16),
+              label: const TextoBoton('Enviar'),
             ),
-          FilledButton.icon(
-            onPressed: _enviando ? null : _enviar,
-            icon: _enviando
-                ? const SizedBox(
-                    width: 14,
-                    height: 14,
-                    child: CircularProgressIndicator(strokeWidth: 1.5),
-                  )
-                : const Icon(Icons.send, size: 16),
-            label: const Text('Enviar'),
           ),
           TextButton(
             onPressed: _enviando ? null : () => Navigator.of(context).pop(),

@@ -1,10 +1,11 @@
 import { DatePipe } from "@angular/common";
 import { Component, inject, signal } from "@angular/core";
-import { ReactiveFormsModule, FormBuilder, Validators } from "@angular/forms";
+import { AbstractControl, ReactiveFormsModule, FormBuilder, Validators } from "@angular/forms";
 import { UsersService } from "../../core/services/users.service";
 import { ToastService } from "../../core/services/toast.service";
 import { AuthService } from "../../core/services/auth.service";
 import { ManagedUser, Role } from "../../core/models/user.model";
+import { normalizarTelefono, telefonoLegible } from "../../core/utils/telefono";
 
 const ROLE_LABELS: Record<Role, string> = {
   ADMIN: "Administrador",
@@ -38,6 +39,7 @@ const ROLE_LABELS: Record<Role, string> = {
           <tr>
             <th>Nombre</th>
             <th>Correo</th>
+            <th>Celular</th>
             <th>Rol</th>
             <th>Estado</th>
             <th>Alta</th>
@@ -49,6 +51,7 @@ const ROLE_LABELS: Record<Role, string> = {
             <tr>
               <td>{{ user.name }} @if (user.id === currentUserId()) { <small class="you">(tú)</small> }</td>
               <td>{{ user.email }}</td>
+              <td>{{ telefono(user.phone) || "—" }}</td>
               <td>{{ roleLabels[user.role] }}</td>
               <td>
                 <span class="badge" [class.badge-active]="user.active" [class.badge-inactive]="!user.active">
@@ -69,7 +72,7 @@ const ROLE_LABELS: Record<Role, string> = {
               </td>
             </tr>
           } @empty {
-            <tr><td colspan="6" class="empty">No hay usuarios.</td></tr>
+            <tr><td colspan="7" class="empty">No hay usuarios.</td></tr>
           }
         </tbody>
       </table>
@@ -89,6 +92,15 @@ const ROLE_LABELS: Record<Role, string> = {
             <input id="email" type="email" formControlName="email" [readonly]="!!editing()" />
             @if (form.controls.email.touched && form.controls.email.invalid) {
               <span class="field-error">Ingresa un correo con formato válido.</span>
+            }
+          </div>
+          <div class="field">
+            <label for="phone">Celular (para recuperar la contraseña)</label>
+            <input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="55 1234 5678" formControlName="phone" />
+            @if (form.controls.phone.touched && form.controls.phone.invalid) {
+              <span class="field-error">10 dígitos, o con lada internacional (+52…).</span>
+            } @else {
+              <span class="field-hint">Opcional. Ahí llega el código por SMS si olvida la contraseña.</span>
             }
           </div>
           <div class="field">
@@ -126,6 +138,7 @@ const ROLE_LABELS: Record<Role, string> = {
       th { color: var(--color-gray-dark); font-size: 0.78rem; text-transform: uppercase; }
       .row-actions { display: flex; gap: 0.4rem; }
       .you { color: var(--color-gray-dark); }
+      .field-hint { font-size: 0.75rem; color: var(--color-gray-dark); }
       .badge-locked { background: #fdf3d8; color: var(--color-warning); margin-left: 0.3rem; }
       .empty { text-align: center; color: var(--color-gray-dark); padding: 1.5rem; }
       .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.4); display: flex; align-items: center; justify-content: center; z-index: 500; }
@@ -159,7 +172,11 @@ export class UsuariosComponent {
     email: ["", [Validators.required, Validators.email, Validators.maxLength(200)]],
     role: ["CAJERO" as Role, Validators.required],
     password: ["", [Validators.required, Validators.minLength(8), Validators.maxLength(200)]],
+    // Vacío o un número que se pueda llevar a formato internacional.
+    phone: ["", (c: AbstractControl) => (c.value === "" || normalizarTelefono(c.value) ? null : { telefono: true })],
   });
+
+  protected readonly telefono = telefonoLegible;
 
   constructor() {
     this.load();
@@ -182,7 +199,7 @@ export class UsuariosComponent {
   openCreateModal(): void {
     this.editing.set(null);
     this.form.controls.password.setValidators([Validators.required, Validators.minLength(8), Validators.maxLength(200)]);
-    this.form.reset({ name: "", email: "", role: "CAJERO", password: "" });
+    this.form.reset({ name: "", email: "", role: "CAJERO", password: "", phone: "" });
     this.modalOpen.set(true);
   }
 
@@ -190,7 +207,7 @@ export class UsuariosComponent {
     this.editing.set(user);
     // Al editar la contraseña es opcional (solo si el ADMIN la restablece).
     this.form.controls.password.setValidators([Validators.minLength(8), Validators.maxLength(200)]);
-    this.form.reset({ name: user.name, email: user.email, role: user.role, password: "" });
+    this.form.reset({ name: user.name, email: user.email, role: user.role, password: "", phone: telefonoLegible(user.phone) });
     this.modalOpen.set(true);
   }
 
@@ -202,11 +219,12 @@ export class UsuariosComponent {
     if (this.form.invalid) return;
     this.saving.set(true);
     const { name, email, role, password } = this.form.getRawValue();
+    const phone = normalizarTelefono(this.form.controls.phone.value);
     const editing = this.editing();
 
     const request = editing
-      ? this.usersService.update(editing.id, { name, role, ...(password ? { password } : {}) })
-      : this.usersService.create({ name, email, role, password });
+      ? this.usersService.update(editing.id, { name, role, phone, ...(password ? { password } : {}) })
+      : this.usersService.create({ name, email, role, password, ...(phone ? { phone } : {}) });
 
     request.subscribe({
       next: () => {

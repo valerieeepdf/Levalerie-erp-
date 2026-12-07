@@ -162,4 +162,33 @@ export async function resetPassword(rawToken: string, newPassword: string) {
   ]);
 }
 
+/**
+ * Cambia la contraseña de la cuenta que tiene registrado [phone], ya
+ * verificado por SMS (ver firebase-phone.ts). También quita un bloqueo por
+ * intentos fallidos y cierra todas las sesiones abiertas.
+ */
+export async function resetPasswordByPhone(phone: string, newPassword: string) {
+  const user = await prisma.user.findUnique({ where: { phone } });
+  if (!user?.active) {
+    // Quien llega aquí ya demostró que el número es suyo, así que decir que
+    // no hay cuenta con él no expone a nadie más.
+    throw Errors.badRequest("Ese número no está registrado en ninguna cuenta activa. Pide al administrador que lo agregue.");
+  }
+
+  const passwordHash = await bcrypt.hash(newPassword, BCRYPT_SALT_ROUNDS);
+  await prisma.$transaction([
+    prisma.user.update({
+      where: { id: user.id },
+      data: { passwordHash, failedLoginAttempts: 0, lockedUntil: null },
+    }),
+    prisma.refreshToken.updateMany({
+      where: { userId: user.id, revokedAt: null },
+      data: { revokedAt: new Date() },
+    }),
+    prisma.auditLog.create({
+      data: { action: "PASSWORD_RESET_SMS", entityType: "User", entityId: user.id, userId: user.id },
+    }),
+  ]);
+}
+
 export { BCRYPT_SALT_ROUNDS, hashToken };

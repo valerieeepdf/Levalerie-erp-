@@ -73,35 +73,32 @@ class _StockScreenState extends State<StockScreen> {
             style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 6),
-          TextField(
-            controller: _query,
-            textInputAction: TextInputAction.search,
-            onSubmitted: (_) => _run(),
-            style: const TextStyle(fontSize: 13),
-            decoration: InputDecoration(
-              hintText: 'Harina, concha…',
-              suffixIcon: IconButton(
-                icon: _loading
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.search, size: 20),
-                onPressed: _loading ? null : _run,
+          AnchoReloj(
+            child: TextField(
+              controller: _query,
+              textInputAction: TextInputAction.search,
+              onSubmitted: (_) => _run(),
+              style: const TextStyle(fontSize: 13),
+              decoration: InputDecoration(
+                hintText: 'Harina, concha…',
+                suffixIcon: IconButton(
+                  icon: _loading
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.search, size: 20),
+                  onPressed: _loading ? null : _run,
+                ),
               ),
             ),
           ),
           const SizedBox(height: 6),
-          if (_error != null)
-            Text(
-              _error!,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 11,
-                color: LevalerieColors.critical,
-              ),
-            ),
+          if (_error != null) ...[
+            MensajeError(_error!),
+            const SizedBox(height: 6),
+          ],
           if (_results != null && _results!.isEmpty)
             const Text(
               'Sin resultados',

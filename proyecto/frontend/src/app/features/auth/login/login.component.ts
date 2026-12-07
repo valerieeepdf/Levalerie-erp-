@@ -12,7 +12,7 @@ import { AuthService } from "../../../core/services/auth.service";
   template: `
     <div class="login-page">
       <form class="card login-card" [formGroup]="form" (ngSubmit)="submit()">
-        <div class="brand">le valerie<span>✦</span></div>
+        <img class="brand" src="logo/logo_oscuro.png" alt="le valerie" />
         <h1>Bienvenido de nuevo</h1>
 
         <div class="field">
@@ -58,16 +58,16 @@ import { AuthService } from "../../../core/services/auth.service";
         display: flex;
         flex-direction: column;
       }
+      /* Logotipo café sobre la tarjeta blanca. Responsivo: 75 % del ancho de
+         la tarjeta, hasta 240 px; la altura sale de la proporción del logo. */
       .brand {
-        font-size: 1.6rem;
-        font-weight: 700;
-        color: var(--color-blue-dark);
-        margin-bottom: 0.25rem;
-      }
-      .brand span {
-        color: #d17a5a;
+        display: block;
+        width: min(240px, 75%);
+        height: auto;
+        margin: 0 auto 0.75rem;
       }
       h1 {
+        text-align: center;
         font-size: 1.1rem;
         color: var(--color-gray-dark);
         font-weight: 500;

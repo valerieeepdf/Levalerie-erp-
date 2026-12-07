@@ -221,13 +221,16 @@ class _ProduccionScreenState extends State<ProduccionScreen> {
               const SizedBox(height: 8),
               _ResultadoRegistro(info: info),
               if (info.puedeRegistrar)
-                FilledButton.icon(
-                  onPressed: () => _registrar(info),
-                  icon: const Icon(Icons.edit_note, size: 18),
-                  label: Text(
-                    info.resultadoRegistro == 'INVALIDO'
-                        ? 'Corregir registro'
-                        : 'Registrar producción',
+                AnchoReloj(
+                  fraccion: 0.82,
+                  child: FilledButton.icon(
+                    onPressed: () => _registrar(info),
+                    icon: const Icon(Icons.edit_note, size: 18),
+                    label: TextoBoton(
+                      info.resultadoRegistro == 'INVALIDO'
+                          ? 'Corregir registro'
+                          : 'Registrar producción',
+                    ),
                   ),
                 ),
               if (info.registrada && info.resultadoRegistro != 'ENVIADO') ...[

@@ -181,30 +181,97 @@ class Tarjeta extends StatelessWidget {
   }
 }
 
-/// Marca «le valerie✦» como en la web: texto blanco y la estrella salmón.
-class Marca extends StatelessWidget {
-  const Marca({super.key, this.size = 18});
+/// Centra [child] y lo limita a una fracción del ancho disponible.
+///
+/// Responsivo para pantallas redondas: los campos y botones que ocupaban todo
+/// el ancho quedaban cortados por la curva del borde cuando estaban lejos del
+/// centro. Al ser proporcional, se adapta igual a relojes de ~190 dp y ~240 dp.
+class AnchoReloj extends StatelessWidget {
+  const AnchoReloj({super.key, required this.child, this.fraccion = 0.88});
 
-  final double size;
+  final Widget child;
+  final double fraccion;
 
   @override
   Widget build(BuildContext context) {
-    return Text.rich(
-      TextSpan(
-        text: 'le valerie',
-        style: TextStyle(
-          fontSize: size,
-          fontWeight: FontWeight.w700,
-          color: Colors.white,
+    return Align(
+      alignment: Alignment.center,
+      child: FractionallySizedBox(widthFactor: fraccion, child: child),
+    );
+  }
+}
+
+/// Mensaje de error legible sobre el fondo azul: texto blanco en una
+/// etiqueta roja (el texto rojo directo sobre azul casi no se leía).
+class MensajeError extends StatelessWidget {
+  const MensajeError(this.texto, {super.key});
+
+  final String texto;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnchoReloj(
+      fraccion: 0.9,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: LevalerieColors.critical,
+          borderRadius: BorderRadius.circular(14),
         ),
-        children: const [
-          TextSpan(
-            text: '✦',
-            style: TextStyle(color: LevalerieColors.star),
+        child: Text(
+          texto,
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            fontSize: 11,
+            color: Colors.white,
+            fontWeight: FontWeight.w600,
           ),
-        ],
+        ),
       ),
-      textAlign: TextAlign.center,
+    );
+  }
+}
+
+/// Texto de botón que se reduce en lugar de cortarse o partirse en dos
+/// renglones cuando el botón es angosto (relojes pequeños o letra grande).
+class TextoBoton extends StatelessWidget {
+  const TextoBoton(this.texto, {super.key});
+
+  final String texto;
+
+  @override
+  Widget build(BuildContext context) {
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(texto, maxLines: 1),
+    );
+  }
+}
+
+/// Logotipo «le valerie» (letra manuscrita del logo oficial) en blanco, para
+/// leerse sobre el fondo azul.
+///
+/// Responsivo: su ancho es una [fraccion] del lado corto de la pantalla, así
+/// guarda la misma proporción en relojes chicos (~190 dp) y grandes (~240 dp).
+/// En pantallas grandes (teléfono) se limita a [anchoMaximo].
+class Marca extends StatelessWidget {
+  const Marca({super.key, this.fraccion = 0.5, this.anchoMaximo = 160});
+
+  final double fraccion;
+  final double anchoMaximo;
+
+  @override
+  Widget build(BuildContext context) {
+    final lado = MediaQuery.sizeOf(context).shortestSide;
+    final ancho = (lado * fraccion).clamp(60.0, anchoMaximo);
+    return Center(
+      child: Image.asset(
+        'assets/logo_blanco.png',
+        width: ancho,
+        fit: BoxFit.contain,
+        filterQuality: FilterQuality.medium,
+        semanticLabel: 'le valerie',
+      ),
     );
   }
 }
