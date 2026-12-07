@@ -41,7 +41,7 @@ class _LoginScreenState extends State<LoginScreen> {
     _error = widget.notice;
     // El teclado de Wear OS abre con el cursor al PRINCIPIO del texto que ya
     // tiene el campo: lo nuevo se metía delante y borrar no quitaba nada
-    // (quedaba p.ej. «LevInven123!LevInven123»). Por eso:
+    // (quedaba p.ej. «Clave123Clave»). Por eso:
     // - la contraseña se vacía al tocarla y siempre se escribe completa;
     // - en el correo el cursor se manda al final para poder corregir.
     _focoPassword.addListener(() {
