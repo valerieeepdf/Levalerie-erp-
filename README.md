@@ -114,6 +114,23 @@ npm install
 npm start   # http://localhost:4200
 ```
 
+### 4. Enlace reloj (emulador) ↔ teléfono físico
+
+El reloj Wear OS del emulador llega al teléfono por un puente USB
+(`adb forward tcp:5601 tcp:5601`). La primera vez se empareja desde la app
+Wear OS del teléfono (menú ⋮ → *Pair with emulator*). Ese puente se pierde si
+adb se reinicia o el cable parpadea, así que durante la demo se deja corriendo
+el vigilante:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File proyecto/enlace_reloj_telefono.ps1
+```
+
+Detecta solo el teléfono por USB, rehace el puente si falta y reactiva los
+servicios de Google del reloj si no se reconecta (recupera el enlace en
+~15 s). Los registros de producción que el reloj guarda sin enlace viajan
+como `DataItem` y llegan solos al teléfono al reconectar.
+
 ### Pruebas de remediación (R5)
 
 Ver `evidencias/pruebas/` — cada prueba (P1 normal, P2 entrada inválida, P3
